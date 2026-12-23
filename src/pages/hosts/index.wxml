@@ -1,4 +1,5 @@
 <import src="./editor.wxml" />
+<import src="./hostkeys.wxml" />
 <view wx:if="{{!terminal}}" class="shell">
   <view class="top">
     <image class="logo" src="/assets/dn7.png" mode="aspectFit"></image>
@@ -6,13 +7,17 @@
       <text class="brand">DN7</text>
       <text class="subtitle">第七网络</text>
     </view>
-    <button wx:if="{{editor}}" class="refresh" disabled="{{editor.discard || editor.stage === 'saving'}}" data-token="{{editor.token}}" data-action="back" bindtap="editAction">{{editor.mode === 'pick' ? '返回草稿' : '返回设备'}}</button>
+    <button wx:if="{{keys}}" class="refresh" disabled="{{keys.phase === 'saving'}}" data-token="{{keys.token}}" data-action="back" bindtap="keyAction">返回设备</button>
+    <button wx:elif="{{editor}}" class="refresh" disabled="{{editor.discard || editor.stage === 'saving'}}" data-token="{{editor.token}}" data-action="back" bindtap="editAction">{{editor.mode === 'pick' ? '返回草稿' : '返回设备'}}</button>
     <button wx:elif="{{stage === 'ready' ? personal === 'closed' : false}}" class="profile" bindtap="personal">个人方案</button>
     <button wx:if="{{personal !== 'closed'}}" class="refresh" bindtap="closePlan">返回设备</button>
-    <button wx:elif="{{stage !== 'offline' ? !editor : false}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
+    <button wx:elif="{{stage !== 'offline' ? (!editor ? !keys : false) : false}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
     <text wx:elif="{{stage === 'offline'}}" class="offline">离线开发版</text>
   </view>
-  <block wx:if="{{editor}}">
+  <block wx:if="{{keys}}">
+    <template is="hostkeys" data="{{keys: keys}}" />
+  </block>
+  <block wx:elif="{{editor}}">
     <template is="editor" data="{{editor: editor}}" />
   </block>
   <block wx:elif="{{personal !== 'closed'}}">
@@ -83,7 +88,10 @@
             <text class="name">{{item.name}}</text>
             <text class="detail">{{item.detail}}</text>
             <text wx:if="{{item.kind === 'ssh' ? !item.available : false}}" class="unavailable">暂未获得连接许可</text>
-            <button wx:if="{{item.kind === 'ssh'}}" class="host-edit" data-id="{{item.id}}" bindtap="editHost" aria-label="编辑主机 {{item.name}}">编辑主机</button>
+            <view wx:if="{{item.kind === 'ssh'}}" class="host-actions">
+              <button class="host-edit" data-id="{{item.id}}" bindtap="editHost" aria-label="编辑主机 {{item.name}}">编辑主机</button>
+              <button wx:if="{{item.reviewable}}" class="host-edit" data-id="{{item.id}}" bindtap="reviewHost" aria-label="核对主机密钥 {{item.name}}">主机密钥</button>
+            </view>
           </view>
           <button class="pin {{item.favorite ? 'pinned' : ''}}" data-id="{{item.id}}" bindtap="favorite" aria-label="{{item.favorite ? '取消收藏' : '收藏设备'}}">{{item.favorite ? '★' : '☆'}}</button>
           <button wx:if="{{item.available}}" class="connect" data-id="{{item.id}}" bindtap="open">连接</button>

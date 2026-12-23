@@ -28,7 +28,9 @@ A conflicting revision preserves the draft for inspection. A lost result offers 
 
 ## SSH host key review
 
-The [portable controller](src/core/hostkeys.ts) reads only a selected SSH host. Compare its entire Ed25519 SHA-256 fingerprint with a trusted source independent of DN7. The operator supplied the proposal. Relay still verifies the actual key before requesting credentials. A changed proposal includes the last accepted target. Check both host and identity IDs, versions, address and port.
+Choose **主机密钥** on an SSH row with a linked login identity, even if terminal access is unavailable. The [review page](src/pages/hosts/hostkeys.wxml) and [portable controller](src/core/hostkeys.ts) read only the selected host. Compare its entire Ed25519 SHA-256 fingerprint with a trusted source independent of DN7. The operator supplied the proposal. Relay still verifies the actual key before requesting credentials. A changed proposal includes the last accepted target. Check both host and identity IDs, versions, address and port.
+
+Choose **复核主机密钥** and then **已核对一致，确认信任** only after all values match. A trusted key has a separate two-step withdrawal. Choose **重新读取** for a fresh review. Returning reloads the inventory. Hiding the page clears the preview, abandons any pending event and invalidates all selection tokens.
 
 Use the exact displayed review to confirm a pending, changed or revoked key, or to withdraw a trusted key. A decision consumes that selection. The client verifies the signed-in account on both sides of the request and requires the strong, quoted review version in `If-Match`. A conflicting or lost reply requires a deliberate reread. The client never repeats the PUT, requests a ticket or opens a connection as part of that decision.
 
@@ -122,6 +124,16 @@ npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/
 ```
 
 The [Node-only adapter](scripts/file-fixture.mjs) checks the dedicated TLS trust root and exact leaf certificate. The suite covers a UTF-8 directory and file, empty files, a 1 MiB + 17 byte round trip, remote and local name conflicts, owner cancellation and logout. It simulates loss of a real PUT reply and truncation after a real download. All local staging occurs in a disposable directory. This check exercises the portable task owner with real Server, Relay and OpenSSH processes. Platform file pickers and storage remain unverified.
+
+## Local SSH host key check
+
+Use the same loopback setup as the SFTP check with Server `e2791c1` and Relay `4557abd`. The [Node driver](scripts/test-host-keys.mjs) starts the laboratory with `--host-keys --files --metered`. It gets the independent expected fingerprint from the disposable fixture. The page receives its proposal only from Server.
+
+```sh
+npm run test:host-keys -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
+```
+
+Both roles begin without access. The driver drops the first successful PUT reply and requests a fresh read. It then lists a directory over SFTP, opens the fixed PTY, withdraws trust during the session, checks reconfirmation and final withdrawal, and verifies cleanup after logout. Four decisions produce only one separately requested ticket for each role. The page runs through injected Node interfaces. WeChat and physical devices remain untested.
 
 ## Remaining scope
 

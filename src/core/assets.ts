@@ -220,6 +220,7 @@ export interface Row {
   favorite: boolean
   recent: boolean
   available: boolean
+  reviewable: boolean
 }
 
 // Keep preferences in the live account scope only. Saved records are fetched
@@ -265,6 +266,7 @@ export class Library {
         favorite: this.pins.has(d.id),
         recent: connected(d.id),
         available: available(d),
+        reviewable: d.identity_id !== null && identities.has(d.identity_id),
       })),
       ...catalog.agents.map((a) => ({
         id: a.device_id,
@@ -274,6 +276,7 @@ export class Library {
         favorite: this.pins.has(a.device_id),
         recent: false,
         available: false,
+        reviewable: false,
       })),
     ]
     const ids = new Set(this.rows.map((item) => item.id))

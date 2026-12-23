@@ -71,7 +71,8 @@ async function details(line, files) {
   return { account, ca: new X509Certificate(authority).toString(), leaf, dir, transfer }
 }
 
-export async function runFixture(args, exercise, { files = false } = {}) {
+export async function runFixture(args, exercise, { files = false, hostKeys = false } = {}) {
+  verify(!hostKeys || files, 'host key checks require both isolated roles')
   verify(
     process.getuid?.() > 0 && args.length === 3,
     'supply integrated.py, dn7-server and the Relay binary directory',
@@ -83,7 +84,16 @@ export async function runFixture(args, exercise, { files = false } = {}) {
   )
   const child = spawn(
     'python3',
-    ['-B', script, '--server', server, '--bin-dir', bin, ...(files ? ['--files'] : [])],
+    [
+      '-B',
+      script,
+      '--server',
+      server,
+      '--bin-dir',
+      bin,
+      ...(files ? ['--files'] : []),
+      ...(hostKeys ? ['--host-keys', '--metered'] : []),
+    ],
     {
       stdio: ['ignore', 'pipe', 'ignore'],
     },
@@ -104,7 +114,13 @@ export async function runFixture(args, exercise, { files = false } = {}) {
       once(child, 'exit').then(() => [null]),
     ])
     fixture = await details(line, files)
-    await exercise(await connect(fixture, live), fixture.transfer)
+    const expected = hostKeys ? fixture.account.expected_host_fingerprint : undefined
+    if (hostKeys)
+      verify(
+        typeof expected === 'string' && /^SHA256:[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]$/.test(expected),
+        'independent fixture fingerprint',
+      )
+    await exercise(await connect(fixture, live), fixture.transfer, expected)
   } finally {
     lines.close()
     if (child.pid && child.exitCode === null && child.signalCode === null) {
@@ -159,6 +175,16 @@ async function connect({ account, ca, leaf }, live) {
           headers: { ...headers, Origin: origin, ...(cookie ? { Cookie: cookie } : {}) },
         },
         (res) => {
+          if (
+            path.startsWith('/api/v1/host-keys/') &&
+            ['etag', 'cache-control', 'content-type'].some(
+              (name) => (res.headersDistinct[name]?.length ?? 0) > 1,
+            )
+          ) {
+            res.resume()
+            reject(new Condition('ambiguous host key response headers'))
+            return
+          }
           const chunks = []
           let length = 0
           res.on('error', reject)

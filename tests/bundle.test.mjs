@@ -35,7 +35,15 @@ test('native page files, control names and input handlers agree with the offline
     assert.doesNotMatch(editor, /data-field="(?:password|private_key|id|version|identity_id)"/)
     assert.match(editor, /data-action="preview"/)
     assert.match(editor, /data-action="save"/)
-    const template = index + '\n' + editor
+    assert.match(index, /<import src="\.\/hostkeys\.wxml"/)
+    const keys = readFileSync(join('dist', 'pages', 'hosts', 'hostkeys.wxml'), 'utf8')
+    assert.match(readFileSync(base + '.wxss', 'utf8'), /hostkeys\.wxss/)
+    assert.ok(existsSync(join('dist', 'pages', 'hosts', 'hostkeys.wxss')))
+    assert.match(keys, /item\.fingerprint/)
+    assert.match(keys, /data-action="confirm"/)
+    assert.match(keys, /data-action="revoke"/)
+    assert.doesNotMatch(keys, /data-(?:version|device|identity|fingerprint|target)=/)
+    const template = index + '\n' + editor + '\n' + keys
     const names = [...template.matchAll(/\bbind(?:tap|input|confirm)="([^"]+)"/g)].map((m) => m[1])
     assert.ok(names.includes('open') && names.includes('back') && names.includes('submit'))
     for (const name of names) assert.equal(typeof spec[name], 'function', name)

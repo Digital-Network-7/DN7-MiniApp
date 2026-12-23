@@ -1,0 +1,30 @@
+<template name="hostkeys">
+  <view class="section">
+    <text class="title">主机密钥</text>
+    <button wx:if="{{keys.phase !== 'saving' ? keys.phase !== 'loading' : false}}" class="plan-refresh" data-token="{{keys.token}}" data-action="read" bindtap="keyAction">重新读取</button>
+  </view>
+  <text class="key-name">{{keys.name}} · {{keys.identity}}</text>
+  <view wx:if="{{keys.version}}" class="key-status">
+    <text class="key-state">{{keys.status}}</text>
+    <text class="key-meta">运维提供 · 复核版本 {{keys.version}}</text>
+  </view>
+  <text class="key-note {{keys.withdraw || keys.phase === 'uncertain' ? 'key-alert' : ''}}">{{keys.note}}</text>
+  <view wx:for="{{keys.profiles}}" wx:key="title" class="key-card">
+    <text class="key-heading">{{item.title}}</text>
+    <text class="key-address">{{item.address}}</text>
+    <text class="key-label">{{item.algorithm}} · 完整指纹</text>
+    <text class="key-fingerprint" user-select="true">{{item.fingerprint}}</text>
+    <text class="key-label">主机编号与版本</text>
+    <text class="key-id">{{item.device}}</text>
+    <text class="key-label">身份编号与版本</text>
+    <text class="key-id">{{item.identity}}</text>
+  </view>
+  <button wx:if="{{keys.phase === 'ready'}}" class="editor-secondary {{keys.withdraw ? 'editor-caution' : ''}}" data-token="{{keys.token}}" data-action="review" bindtap="keyAction">{{keys.withdraw ? '查看撤销影响' : '复核主机密钥'}}</button>
+  <block wx:elif="{{keys.phase === 'review'}}">
+    <text class="key-question">{{keys.withdraw ? '确定撤销对这台主机的信任并使相关访问失效？' : '是否已通过独立可信渠道核对完整指纹和目标信息？'}}</text>
+    <button wx:if="{{keys.withdraw}}" class="editor-primary key-revoke" data-token="{{keys.token}}" data-action="revoke" bindtap="keyAction">确认撤销信任</button>
+    <button wx:else class="editor-primary" data-token="{{keys.token}}" data-action="confirm" bindtap="keyAction">已核对一致，确认信任</button>
+    <button class="editor-secondary" data-token="{{keys.token}}" data-action="cancel" bindtap="keyAction">取消</button>
+  </block>
+  <button wx:elif="{{keys.phase === 'saved'}}" class="editor-primary" data-token="{{keys.token}}" data-action="back" bindtap="keyAction">返回并刷新设备</button>
+</template>

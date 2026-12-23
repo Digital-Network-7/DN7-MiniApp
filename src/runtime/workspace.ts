@@ -6,6 +6,7 @@ import { Screen, type Viewport } from '../core/screen'
 import { Server } from '../core/server'
 import { Terminal, type Clock, type Phase } from '../core/terminal'
 import { Editor, type EditorView } from './editor'
+import { KeyPanel, type KeyView } from './hostkeys'
 import type { Services } from './native'
 import { SnippetPanel, type SnippetView } from './snippets'
 
@@ -18,6 +19,7 @@ export interface View {
   plan: PlanView | null
   snippets: SnippetView | null
   editor: EditorView | null
+  keys: KeyView | null
   agentSnapshot: boolean
   rows: Row[]
   total: number
@@ -60,6 +62,7 @@ export function initial(): View {
     personal: 'closed',
     plan: null,
     editor: null,
+    keys: null,
     agentSnapshot: false,
     rows: [],
     query: '',
@@ -129,6 +132,10 @@ export class Workspace {
   private active: Terminal | undefined
   private panel: SnippetPanel | undefined
   private editing: Editor | undefined
+  private reviews: KeyPanel | undefined
+  private get selecting() {
+    return this.editing || this.reviews
+  }
   private selectionNonce = 0
   private query = ''
   private filter: Filter = 'all'
@@ -152,7 +159,7 @@ export class Workspace {
     await this.refresh()
   }
   async refresh() {
-    if (!this.shown || this.active || this.editing) return
+    if (!this.shown || this.active || this.selecting) return
     if (!this.server) {
       this.update(initial())
       return
@@ -189,7 +196,7 @@ export class Workspace {
     this.update({ personal: 'closed', plan: null })
   }
   async personal() {
-    if (!this.shown || !this.owner || this.active || this.editing || !this.server) return
+    if (!this.shown || !this.owner || this.active || this.selecting || !this.server) return
     this.cancelPlan()
     this.planVisible = true
     const request = this.planVersion
@@ -224,21 +231,80 @@ export class Workspace {
     }
   }
 
+  private resumeSelection() {
+    const account = this.owner,
+      query = this.query,
+      filter = this.filter,
+      page = this.page
+    return async () => {
+      const next = this.version + 1
+      await this.refresh()
+      if (this.version !== next || this.owner !== account || this.selecting || this.active) return
+      this.query = query
+      this.filter = filter
+      this.page = page
+      this.publish()
+    }
+  }
+
+  get keys() {
+    return this.reviews
+  }
+
+  async reviewHost(id: string) {
+    if (
+      !this.shown ||
+      !this.owner ||
+      this.active ||
+      this.planVisible ||
+      this.selecting ||
+      !this.server
+    )
+      return
+    const offset = (this.page - 1) * PAGE
+    const rows = this.library.list(this.query, this.filter).slice(offset, offset + PAGE)
+    if (!rows.some((item) => item.kind === 'ssh' && item.id === id && item.reviewable)) return
+    const resume = this.resumeSelection()
+    try {
+      const panel: KeyPanel = new KeyPanel({
+        control: this.server.hostKeys(id),
+        nonce: () => String(++this.selectionNonce),
+        draw: (keys) => this.update({ keys }),
+        expired: () => this.expire(),
+        exit: async () => {
+          if (this.reviews !== panel) return
+          this.reviews = undefined
+          panel.close()
+          await resume()
+        },
+      })
+      this.reviews = panel
+      await panel.start()
+    } catch {
+      this.clear()
+      this.update({ ...initial(), stage: 'failed' })
+    }
+  }
+
   get editor() {
     return this.editing
   }
   edit(id?: string) {
-    if (!this.shown || !this.owner || this.active || this.planVisible || this.editing || !this.server)
+    if (
+      !this.shown ||
+      !this.owner ||
+      this.active ||
+      this.planVisible ||
+      this.selecting ||
+      !this.server
+    )
       return
     if (id !== undefined) {
       const offset = (this.page - 1) * PAGE
       const rows = this.library.list(this.query, this.filter).slice(offset, offset + PAGE)
       if (!rows.some((item) => item.kind === 'ssh' && item.id === id)) return
     }
-    const account = this.owner,
-      query = this.query,
-      filter = this.filter,
-      page = this.page
+    const resume = this.resumeSelection()
     try {
       const editor: Editor = new Editor({
         inventory: this.server.inventory(),
@@ -249,13 +315,7 @@ export class Workspace {
           if (this.editing !== editor) return
           this.editing = undefined
           editor.close()
-          const next = this.version + 1
-          await this.refresh()
-          if (this.version !== next || this.owner !== account || this.editing || this.active) return
-          this.query = query
-          this.filter = filter
-          this.page = page
-          this.publish()
+          await resume()
         },
       })
       this.editing = editor
@@ -285,6 +345,8 @@ export class Workspace {
   private clear() {
     this.version++
     this.cancelPlan()
+    this.reviews?.close()
+    this.reviews = undefined
     this.editing?.close()
     this.editing = undefined
     this.stop()
@@ -300,7 +362,7 @@ export class Workspace {
     if (!unload) this.update(initial())
   }
   private publish() {
-    if (!this.owner || this.active || this.editing) return
+    if (!this.owner || this.active || this.selecting) return
     const rows = this.library.list(this.query, this.filter)
     const pages = Math.max(1, Math.ceil(rows.length / PAGE))
     this.page = Math.min(pages, Math.max(1, this.page))
@@ -330,7 +392,13 @@ export class Workspace {
     this.publish()
   }
   favorite(id: string) {
-    if (!this.owner || this.active || !this.library.list().some((row) => row.id === id)) return
+    if (
+      !this.owner ||
+      this.active ||
+      this.selecting ||
+      !this.library.list().some((row) => row.id === id)
+    )
+      return
     this.library.favorite(this.owner, id)
     this.publish()
   }
@@ -341,7 +409,7 @@ export class Workspace {
       !this.owner ||
       this.active ||
       this.planVisible ||
-      this.editing ||
+      this.selecting ||
       !services ||
       !this.server
     )

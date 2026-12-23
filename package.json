@@ -14,6 +14,7 @@
     "test:server": "npm run build && node scripts/test-server.mjs",
     "test:standby": "npm run build && python3 -B scripts/test-standby.py",
     "test:files": "npm run build && node scripts/test-files.mjs",
+    "test:host-keys": "npm run build && node scripts/test-host-keys.mjs",
     "test:terminal": "npm run build && node scripts/test-terminal.mjs",
     "sync:core": "node scripts/sync-core.mjs",
     "format": "prettier --write ."

@@ -348,3 +348,57 @@ test('a newer observation during ticket issuance discards and releases the stale
     )
   }
 })
+test('a contradictory answer invalidates an already prepared file intent and cannot roll back', async () => {
+  for (const contradict of [
+    missing,
+    reviewed(record('trusted', 1)),
+    reviewed(record('trusted', 2, { target: previous })),
+    reviewed(record('trusted', 3, { target: { ...profile, identity_version: 9 } })),
+  ]) {
+    let answer = reviewed(record('trusted', 2))
+    const { client, control, calls } = await files((path) =>
+      '/api/v1/' + path === keyPath ? answer : undefined,
+    )
+    const intent = await control.prepare(make('list', ''))
+    answer = contradict
+    await assert.rejects(control.prepare(make('list', '')), { problem: 'conflict' })
+    await assert.rejects(intent.issue(), { problem: 'denied' })
+    assert.ok(!calls.some((r) => r.method === 'POST'))
+    const selected = client.hostKeys(host.id)
+    answer = reviewed(record('trusted', 2))
+    if (contradict.etag === '"3"') await assert.rejects(selected.read(), { problem: 'conflict' })
+    else assert.deepEqual(await selected.read(), record('trusted', 2))
+  }
+})
+test('an observation cannot finish out of order and clear a newer withdrawal', async () => {
+  let now = reviewed(record('trusted', 1))
+  const late = waitable()
+  let count = 0
+  let delay = false
+  const { client, calls } = await session((r) => {
+    if (r.path === keyPath) {
+      if (++count === 2) delay = true
+      return now
+    }
+    if (r.path.endsWith('/auth/me') && delay) {
+      delay = false
+      return late.promise
+    }
+  })
+  const auth = client.authority(host.id)
+  await auth.issue(initial, () => true)
+  const earlier = auth.issue(initial, () => true)
+  await tick()
+  now = reviewed(record('revoked', 2))
+  await assert.rejects(
+    auth.issue(initial, () => true),
+    { problem: 'denied' },
+  )
+  late.resolve(response(user))
+  await assert.rejects(earlier, { problem: 'conflict' })
+  await assert.rejects(
+    auth.issue(initial, () => true),
+    { problem: 'denied' },
+  )
+  assert.equal(calls.filter((r) => r.method === 'POST').length, 1)
+})

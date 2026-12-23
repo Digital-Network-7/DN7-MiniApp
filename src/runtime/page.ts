@@ -79,6 +79,13 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock) 
     previous(this: Surface) {
       pages.get(this)?.move(-1)
     },
+    reviewHost(this: Surface, event: Tap) {
+      return pages.get(this)?.reviewHost(event.currentTarget.dataset.id ?? '')
+    },
+    keyAction(this: Surface, event: Tap) {
+      const { token, action } = event.currentTarget.dataset
+      return pages.get(this)?.keys?.act(token ?? '', action ?? '')
+    },
     editHost(this: Surface, event: Tap) {
       pages.get(this)?.edit(event.currentTarget.dataset.id ?? '')
     },

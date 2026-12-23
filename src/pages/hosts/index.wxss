@@ -1,4 +1,5 @@
 @import "./editor.wxss";
+@import "./hostkeys.wxss";
 .shell { padding: 32rpx 32rpx 64rpx; }
 .top, .section, .search, .filters, .host, .pager, .terminal-head, .connection, .compose {
   display: flex;

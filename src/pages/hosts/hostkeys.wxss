@@ -1,0 +1,47 @@
+.host-actions { display: flex; align-items: center; flex-wrap: wrap; }
+.host-actions .host-edit { margin: 0 26rpx 0 0; }
+.key-name, .key-state, .key-meta, .key-heading, .key-label, .key-address,
+.key-note, .key-fingerprint, .key-id, .key-question {
+  display: block;
+  line-height: 1.55;
+  word-break: break-all;
+}
+.key-name, .key-heading, .key-state, .key-question { font-weight: 650; }
+.key-status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 16rpx;
+}
+.key-state { color: #1530ea; }
+.key-meta, .key-label { font-size: 24rpx; color: #526482; }
+.key-note {
+  font-size: 26rpx;
+  color: #253b84;
+  background: #edf1ff;
+  padding: 18rpx 22rpx;
+  border-radius: 18rpx;
+  margin-top: 20rpx;
+}
+.key-alert { color: #90362e; background: #fff2f0; }
+.key-card {
+  background: #fff;
+  border: 2rpx solid #e7ebf4;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-top: 20rpx;
+}
+.key-heading { font-size: 30rpx; }
+.key-label, .key-question { margin-top: 20rpx; }
+.key-address { margin-top: 6rpx; }
+.key-fingerprint, .key-id { font-family: monospace; font-size: 26rpx; }
+.key-fingerprint {
+  font-size: 30rpx;
+  color: #142955;
+  padding: 16rpx;
+  margin-top: 8rpx;
+  background: #f4f7fe;
+  border-radius: 14rpx;
+}
+.key-revoke { background: #b42e2b; }

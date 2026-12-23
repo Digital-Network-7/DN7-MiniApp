@@ -131,7 +131,7 @@ function bound(t: Target, device: Binding) {
 
 export interface History {
   latest?: Review
-  reconcile: boolean
+  blocked?: 'uncertain' | 'conflict'
 }
 
 interface Port {
@@ -158,7 +158,7 @@ export class HostKeys {
     check(response.status === 200 && response.cacheControl?.trim().toLowerCase() === 'no-store')
     const result = review(response.body, this.idna)
     check(response.etag === '"' + result.version + '"')
-    bound(result.target, this.device)
+    check(result.target.device_id === this.device.device_id, 'conflict')
     return result
   }
 
@@ -173,7 +173,10 @@ export class HostKeys {
       const response = await this.port.read()
       this.port.current()
       const id = this.device.device_id
+      const prior = this.history.get(id)
       if (response.status === 404) {
+        // Invalidate prepared operations even when the new request fails.
+        if (prior) this.history.set(id, { ...prior, blocked: 'conflict' })
         const body = shape(parse(response.body, MAX_HOST_KEY_BYTES), ['error'])
         check(shape(body.error, ['code']).code === 'not_found')
         await this.port.verify()
@@ -182,23 +185,37 @@ export class HostKeys {
         return null
       }
       check(response.status === 200, 'unavailable')
-      // Even a malformed success cannot turn into an optional 404 later.
-      if (!this.history.has(id)) this.history.set(id, { reconcile: true })
-      const value = this.checked(response)
+      let value: Review
+      const known = prior?.latest
+      try {
+        value = this.checked(response)
+        if (known) {
+          check(
+            value.version > known.version ||
+              (value.version === known.version &&
+                value.state === known.state &&
+                equal(value.target, known.target) &&
+                equal(value.previous, known.previous)),
+            'conflict',
+          )
+        }
+      } catch (error) {
+        // A malformed success cannot turn into an optional 404 later.
+        this.history.set(id, { ...prior, blocked: 'conflict' })
+        throw error
+      }
+      // A newer, well-formed proposal fences old grants immediately, including
+      // when its asset revisions require a fresh catalog. Only the completed
+      // login and binding checks can release this barrier.
+      const observed: History =
+        prior && known?.version === value.version ? prior : { latest: value, blocked: 'conflict' }
+      this.history.set(id, observed)
       await this.port.verify()
       this.port.current()
-      const known = this.history.get(id)?.latest
-      if (known) {
-        check(
-          value.version > known.version ||
-            (value.version === known.version &&
-              value.state === known.state &&
-              equal(value.target, known.target) &&
-              equal(value.previous, known.previous)),
-          'conflict',
-        )
-      }
-      this.history.set(id, { latest: value, reconcile: false })
+      check(this.history.get(id) === observed, 'conflict')
+      bound(value.target, this.device)
+      observed.latest = value
+      delete observed.blocked
       this.displayed = value
       return value
     } finally {
@@ -208,7 +225,7 @@ export class HostKeys {
 
   async authorize() {
     const before = this.history.get(this.device.device_id)
-    check(!before?.reconcile, 'uncertain')
+    if (before?.blocked) throw new Fault(before.blocked)
     const active = await this.read()
     this.port.current()
     check(!active || active.state === 'trusted', 'denied')
@@ -219,7 +236,7 @@ export class HostKeys {
     return () => {
       this.port.current()
       const now = this.history.get(this.device.device_id)
-      check(!now?.reconcile && now?.latest?.version === active?.version, 'denied')
+      check(!now?.blocked && now?.latest?.version === active?.version, 'denied')
     }
   }
 
@@ -236,8 +253,8 @@ export class HostKeys {
       await this.port.verify()
       this.port.current()
       const observed = this.history.get(this.device.device_id)
-      check(observed?.latest === shown && !observed.reconcile, 'conflict')
-      observed.reconcile = true
+      check(observed?.latest === shown && !observed.blocked, 'conflict')
+      observed.blocked = 'uncertain'
       const response = await this.port.write(shown.version, body)
       this.port.current()
       if ([404, 409, 412, 428].includes(response.status)) throw new Fault('conflict')
@@ -251,7 +268,7 @@ export class HostKeys {
         )
         await this.port.verify()
         this.port.current()
-        this.history.set(this.device.device_id, { latest: next, reconcile: false })
+        this.history.set(this.device.device_id, { latest: next })
         return next
       } catch {
         this.port.current()
