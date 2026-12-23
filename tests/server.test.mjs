@@ -4,7 +4,7 @@ import { ids, initial, endpoint, grant } from './shared.mjs'
 import assets from '../dist/core/assets.js'
 import api from '../dist/core/server.js'
 
-import { user, host, identity, capability, observed } from './catalog.mjs'
+import { user, host, identity, capability, observed, standby, entitlements } from './catalog.mjs'
 function response(value, status = 200) {
   return { status, body: JSON.stringify(value) }
 }
@@ -24,6 +24,10 @@ function peer(custom = () => undefined) {
         return response({ items: [identity], next_cursor: null })
       case '/api/v1/agent/devices':
         return response({ enabled: true, items: [observed] })
+      case '/api/v1/agent/routes':
+        return response({ items: [standby] })
+      case '/api/v1/account/membership':
+        return response(entitlements)
       case '/api/v1/sessions/capabilities':
         return response({ items: [capability] })
       case '/api/v1/sessions':
@@ -194,4 +198,90 @@ test('an unapproved endpoint never receives an attach and the unused grant is re
   )
   assert.equal(calls.at(-1).method, 'DELETE')
   assert.equal(calls.at(-1).path, '/api/v1/sessions/' + ids[0])
+})
+test('only the same online installation can have a ready standby and it never enables a session', async () => {
+  const { client } = peer()
+  const catalog = await client.load()
+  assert.equal(catalog.agents[0].standby, true)
+  assert.throws(() => client.authority(observed.device_id))
+  const library = new assets.Library()
+  library.update(catalog)
+  assert.equal(library.list('NAS')[0].available, false)
+  assert.match(library.list('NAS')[0].detail, /在线 · 待命就绪 · CPU/)
+  const associate = (device, ...items) => assets.withRoutes([device], { items })[0].standby
+  assert.equal(associate(observed, { ...standby, ready: false }), false)
+  assert.equal(associate({ ...observed, online: false }, standby), undefined)
+  for (const other of [{ device_id: ids[11] }, { agent_id: ids[11] }]) {
+    const stale = { ...standby, ...other }
+    assert.equal(associate(catalog.agents[0], stale), undefined)
+    assert.throws(() => associate(observed, standby, stale))
+  }
+  assert.equal(associate(catalog.agents[0]), undefined)
+  assert.equal(catalog.agents[0].standby, true)
+  for (const bad of [{ ready: 1 }, { agent_id: 'broken' }, { token: 'unexpected' }]) {
+    assert.throws(() => associate(observed, { ...standby, ...bad }))
+  }
+})
+test('standby snapshots are optional, session changes invalidate the whole catalog', async () => {
+  for (const result of [
+    response(null, 404),
+    response(null, 503),
+    response({ items: [standby, standby] }),
+    { status: 200, body: '{"items":[],"items":[]}' },
+    Promise.resolve(response({ items: [] })),
+  ]) {
+    const { client } = peer((req) => (req.path.endsWith('/routes') ? result : undefined))
+    const catalog = await client.load()
+    assert.equal(catalog.agents[0].standby, undefined)
+    assert.equal(catalog.agents[0].online, true)
+    assert.ok(client.authority(host.id))
+  }
+  const { client, invalidated } = peer((req) =>
+    req.path.endsWith('/routes') ? response(null, 401) : undefined,
+  )
+  await assert.rejects(client.load(), { problem: 'wrong-session' })
+  assert.equal(invalidated(), 1)
+  assert.throws(() => client.authority(host.id))
+  for (const data of [
+    { enabled: false, items: [] },
+    { enabled: true, items: [{ ...observed, online: false, metrics: undefined }] },
+  ]) {
+    const { client, calls } = peer((req) =>
+      req.path.endsWith('/agent/devices') ? response(data) : undefined,
+    )
+    await client.load()
+    assert.ok(!calls.some((r) => r.path.endsWith('/routes')))
+  }
+})
+test('membership is read-only, scoped to the current login and checked against the active plan', async () => {
+  const { client, calls } = peer()
+  await assert.rejects(client.membership(), { problem: 'wrong-session' })
+  assert.equal(calls.length, 0)
+  await client.load()
+  assert.ok(!calls.some((c) => c.path.endsWith('/membership')))
+  assert.equal((await client.membership()).plan, 'free')
+  assert.deepEqual(
+    calls.slice(-2).map((r) => r.path),
+    ['/api/v1/account/membership', '/api/v1/auth/me'],
+  )
+  assert.ok(calls.every((req) => req.method === 'GET' && !('X-CSRF-Token' in req.headers)))
+  const mismatch = peer((req) =>
+    req.path.endsWith('/membership')
+      ? response({ ...entitlements, plan: 'pro', ends_at: entitlements.period.ends_at })
+      : undefined,
+  )
+  await mismatch.client.load()
+  await assert.rejects(mismatch.client.membership())
+  for (const identity of [
+    { ...user, csrf_token: 'b'.repeat(43) },
+    { ...user, user: { ...user.user, id: ids[9] } },
+  ]) {
+    let changed = false
+    const next = peer((req) => (changed && req.path.endsWith('/me') ? response(identity) : undefined))
+    await next.client.load()
+    changed = true
+    await assert.rejects(next.client.membership(), { problem: 'wrong-session' })
+    assert.equal(next.invalidated(), 1)
+    assert.throws(() => next.client.authority(host.id))
+  }
 })

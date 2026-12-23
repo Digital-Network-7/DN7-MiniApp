@@ -1,6 +1,7 @@
 import { Library, type Row } from '../core/assets'
 import { control, shortcut } from '../core/binary'
 import { problem } from '../core/fault'
+import { present, type PlanView } from '../core/membership'
 import { Screen, type Viewport } from '../core/screen'
 import { Server } from '../core/server'
 import { Terminal, type Clock, type Phase } from '../core/terminal'
@@ -11,6 +12,9 @@ const PAGE = 18
 export type Filter = 'all' | 'favorite' | 'recent'
 export interface View {
   stage: 'offline' | 'loading' | 'ready' | 'expired' | 'failed'
+  personal: 'closed' | 'loading' | 'ready' | 'failed' | 'stale'
+  plan: PlanView | null
+  agentSnapshot: boolean
   rows: Row[]
   total: number
   matches: number
@@ -48,6 +52,9 @@ function emptyTerminal() {
 export function initial(): View {
   return {
     stage: 'offline',
+    personal: 'closed',
+    plan: null,
+    agentSnapshot: false,
     rows: [],
     query: '',
     filter: 'all',
@@ -108,6 +115,9 @@ export class Workspace {
   private readonly server: Server | undefined
   private readonly library = new Library()
   private owner = ''
+  private planVisible = false
+  private planVersion = 0
+  private planDeadline: (() => void) | undefined
   private version = 0
   private shown = false
   private active: Terminal | undefined
@@ -138,6 +148,7 @@ export class Workspace {
       this.update(initial())
       return
     }
+    this.cancelPlan()
     const generation = ++this.version
     this.owner = ''
     this.query = ''
@@ -157,6 +168,53 @@ export class Workspace {
       this.update({ ...initial(), stage: problem(error) === 'wrong-session' ? 'expired' : 'failed' })
     }
   }
+  private cancelPlan() {
+    this.planVersion++
+    this.planVisible = false
+    this.planDeadline?.()
+    this.planDeadline = undefined
+  }
+  closePlan() {
+    if (!this.planVisible) return
+    this.cancelPlan()
+    this.update({ personal: 'closed', plan: null })
+  }
+  async personal() {
+    if (!this.shown || !this.owner || this.active || !this.server) return
+    this.cancelPlan()
+    this.planVisible = true
+    const request = this.planVersion
+    this.update({ personal: 'loading', plan: null })
+    try {
+      const data = await this.server.membership()
+      if (this.planVersion !== request) return
+      // End stale snapshots at the earliest entitlement or billing boundary.
+      // Refreshing the comparison is explicit and never starts a subscription.
+      const now = this.clock.now()
+      const until = Math.min(
+        now + 300_000,
+        (data.end ?? Infinity) * 1000,
+        (data.window?.end ?? Infinity) * 1000,
+      )
+      const elapsed = () => {
+        if (this.planVersion === request) this.update({ personal: 'stale', plan: null })
+      }
+      if (!Number.isFinite(now) || until <= now) {
+        elapsed()
+        return
+      }
+      this.planDeadline = this.clock.after(until - now, elapsed)
+      this.update({ personal: 'ready', plan: present(data) })
+    } catch (error) {
+      if (this.planVersion !== request) return
+      if (problem(error) === 'wrong-session') {
+        this.expire()
+        return
+      }
+      this.update({ personal: 'failed', plan: null })
+    }
+  }
+
   private expire() {
     if (!this.shown) return
     this.clear()
@@ -173,6 +231,7 @@ export class Workspace {
   }
   private clear() {
     this.version++
+    this.cancelPlan()
     this.stop()
     this.services?.release()
     this.server?.clear()
@@ -190,13 +249,15 @@ export class Workspace {
     const rows = this.library.list(this.query, this.filter)
     const pages = Math.max(1, Math.ceil(rows.length / PAGE))
     this.page = Math.min(pages, Math.max(1, this.page))
+    const visible = rows.slice((this.page - 1) * PAGE, this.page * PAGE)
     this.update({
       query: this.query,
       filter: this.filter,
       page: this.page,
       pages,
       matches: rows.length,
-      rows: rows.slice((this.page - 1) * PAGE, this.page * PAGE),
+      rows: visible,
+      agentSnapshot: visible.some((row) => row.kind === 'agent'),
     })
   }
   search(value: string) {
@@ -220,7 +281,8 @@ export class Workspace {
   }
   open(id: string) {
     const services = this.services
-    if (!this.shown || !this.owner || this.active || !services || !this.server) return
+    if (!this.shown || !this.owner || this.active || this.planVisible || !services || !this.server)
+      return
     const host = this.library.list().find((row) => row.id === id && row.available)
     if (!host) return
     const screen = new Screen(dimensions)

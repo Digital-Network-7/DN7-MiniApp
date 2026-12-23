@@ -22,6 +22,7 @@
 .chosen { color: white; background: #1530ea; }
 .hint { font-size: 24rpx; margin-left: auto; }
 .list, .empty { background: #fff; border-radius: 30rpx; border: 2rpx solid #ebedf5; overflow: hidden; }
+.snapshot { display: block; margin-bottom: 16rpx; font-size: 23rpx; color: #64738e; }
 .host { min-height: 142rpx; padding: 24rpx; border-bottom: 2rpx solid #eef1f7; }
 .host:last-child { border-bottom: none; }
 .symbol { width: 66rpx; height: 66rpx; line-height: 66rpx; border-radius: 19rpx; text-align: center; font-weight: 700; color: #1530ea; background: #edf1ff; }
@@ -62,3 +63,26 @@
 .mask { color: #adbee2; padding: 20rpx 24rpx; font-size: 24rpx; }
 .send { padding: 23rpx 26rpx; background: #3152fb; }
 .footnote { display: block; color: #aebddb; margin: 20rpx 8rpx; font-size: 23rpx; line-height: 1.6; }
+
+.profile, .plan-refresh { padding: 16rpx 24rpx; font-size: 26rpx; color: #1530ea; }
+.profile { margin-right: 10rpx; }
+.plan-refresh { margin-left: auto; }
+.current-plan { display: flex; flex-direction: column; padding: 38rpx; color: #fff; background: #1029db; border-radius: 30rpx; }
+.plan-label, .plan-valid { color: #dce4ff; font-size: 24rpx; }
+.plan-title { margin-top: 12rpx; font-size: 58rpx; font-weight: 700; letter-spacing: -2rpx; }
+.plan-details { margin-top: 24rpx; font-size: 30rpx; }
+.plan-valid { margin-top: 14rpx; }
+.usage, .plan-option { border-radius: 26rpx; background: #fff; padding: 28rpx; border: 2rpx solid #e7ebf4; }
+.usage { margin: 24rpx 0 46rpx; }
+.plan-heading { display: block; font-size: 32rpx; font-weight: 650; }
+.plan-note { margin-top: 12rpx; display: block; color: #64738e; font-size: 23rpx; line-height: 1.6; }
+.reading, .tier-top { display: flex; align-items: center; }
+.reading { margin-top: 23rpx; color: #43516a; font-size: 26rpx; }
+.amount { margin-left: auto; text-align: right; word-break: break-all; max-width: 480rpx; }
+.reading-empty { display: block; margin-top: 20rpx; font-size: 26rpx; color: #43516a; }
+.plan-option { margin: 18rpx 0; }
+.selected-tier { border-color: #b2bffd; }
+.tier-title { font-weight: 700; font-size: 32rpx; }
+.tier-selected { color: #1029db; background: #edf1ff; margin-left: 16rpx; font-size: 21rpx; padding: 6rpx 13rpx; border-radius: 18rpx; }
+.tier-price { margin-left: auto; color: #21336b; font-size: 25rpx; font-weight: 600; }
+.tier-speed { display: block; margin-top: 16rpx; font-size: 26rpx; color: #43516a; }

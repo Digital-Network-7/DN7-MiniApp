@@ -50,6 +50,12 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock) 
       }
       pages.delete(this)
     },
+    personal(this: Surface) {
+      return pages.get(this)?.personal()
+    },
+    closePlan(this: Surface) {
+      pages.get(this)?.closePlan()
+    },
     refresh(this: Surface) {
       void pages.get(this)?.refresh()
     },

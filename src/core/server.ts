@@ -1,5 +1,6 @@
 import {
   agents,
+  withRoutes,
   capabilities,
   device,
   identity,
@@ -10,6 +11,7 @@ import {
 } from './assets'
 import { length } from './binary'
 import { check, Fault } from './fault'
+import { membership } from './membership'
 import { parse, shape, uuid } from './json'
 import { issued, request, size, status, type Grant, type Policy, type Size } from './wire'
 
@@ -148,6 +150,17 @@ export class Server {
     ])
     const hints = capabilities(parse(rawCapabilities, PAGE)).filter((c) => this.permits(c.relay_url))
     const reported = agents(parse(rawAgents, PAGE))
+    if (reported.enabled && reported.items.some((item) => item.online)) {
+      try {
+        const raw = await this.call(stamp, '/agent/routes', 200)
+        reported.items = withRoutes(reported.items, parse(raw, PAGE))
+      } catch (error) {
+        // Older authorities and malformed optional snapshots leave readiness
+        // unknown. An authentication change always invalidates the whole view.
+        this.current(stamp)
+        if (!(error instanceof Fault) || error.problem === 'wrong-session') throw error
+      }
+    }
     const end = await readSession()
     this.current(stamp)
     check(start.account.id === end.account.id && start.csrf === end.csrf, 'wrong-session')
@@ -161,6 +174,22 @@ export class Server {
     }
     this.scope = { stamp, session: end, catalog }
     return catalog
+  }
+
+  async membership() {
+    const scope = this.scope
+    check(scope, 'wrong-session')
+    const raw = await this.call(scope.stamp, '/account/membership', 200)
+    const data = membership(parse(raw, 16 * 1024))
+    const end = sessionInfo(parse(await this.call(scope.stamp, '/auth/me', 200)))
+    this.current(scope.stamp)
+    if (scope.session.account.id !== end.account.id || scope.session.csrf !== end.csrf) {
+      this.clear()
+      this.invalidated()
+      throw new Fault('wrong-session')
+    }
+    check(data.plan === end.account.plan)
+    return data
   }
 
   authority(deviceId: string): Authority {

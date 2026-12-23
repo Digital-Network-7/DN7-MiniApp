@@ -8,11 +8,11 @@
 
 DN7 Mini App 是第七网络的手机端小程序，与已登录的 Server 账户共用主机、身份引用和设备状态。
 
-> **离线开发阶段，尚未经过微信验证。** 当前测试在 Node 与独立的本地 DN7 Server 进程中运行。平台登录与真机终端尚未验收，小程序未发布。
+> **离线开发阶段，尚未经过微信验证。** 页面测试运行在 Node 中，联调仅使用隔离的本机回环进程。平台登录与真机终端尚未验收，小程序未发布。
 
 ## 手机工作区
 
-[原生页面](src/pages/hosts/index.wxml)默认打开「我的设备」，可以按名称、主机、分组或标签搜索，每页最多 18 台设备。已获授权的 SSH 主机显示连接按钮，Agent 仅展示运行状态。[图标](src/assets/dn7.png)来自 [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png)。
+[原生页面](src/pages/hosts/index.wxml)默认打开「我的设备」，可以按名称、主机、分组或标签搜索，每页最多 18 台设备。已获授权的 SSH 主机显示连接按钮，Agent 展示最近刷新的运行状态和待命快照。[图标](src/assets/dn7.png)来自 [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png)。
 
 [终端](src/runtime/workspace.ts)使用 42 列、22 行视口。输入内容默认隐藏，提交时发送单行文本和回车。Ctrl、方向键、Tab、Esc 和退格键经独立快捷键发送，拒绝粘贴控制字符和多行文本。返回列表、隐藏页面或切入后台都会结束连接。隐藏后还会清空设备、搜索、收藏、最近连接、草稿和屏幕输出。
 
@@ -21,6 +21,8 @@ DN7 Mini App 是第七网络的手机端小程序，与已登录的 Server 账�
 ## 已实现的客户端逻辑
 
 - [资产列表](src/core/assets.ts)读取账户所属主机、关联身份和可选 Agent 指标。分组、搜索、收藏和最近成功连接的 12 台设备仅在内存中保留。Agent 在线状态不授予终端权限。
+- **待命快照**从 `/api/v1/agent/routes` 读取。只有在线且设备与安装标识同时匹配，才能显示「待命就绪」。记录缺失、安装已更换、重复或响应格式错误时，待命状态标为未确认。点「刷新」更新快照。
+- [个人方案](src/core/membership.ts)按人民币展示 Free、Pro、Ultra 的月费、年费、高速带宽及调度顺位，额度与超额带宽按服务端公布内容显示。打开时读取 `/api/v1/account/membership`，再核对当前登录与有效方案。字节计数保留完整精度，没有上报的用量显示为未知。五分钟、方案到期或 UTC 跨月任一条件先到即需刷新。页面只读，未开放购买与订阅。
 - [Server 接入](src/core/server.ts)在分页读取前后核对登录代次。只有设备及身份版本匹配、Relay 经独立批准的主机才能申请会话。首次签发结果丢失时仅查询一次状态，未使用的首张票据最多原子替换一次。
 - [终端生命周期](src/core/terminal.ts)核对请求 ID、会话、尺寸及 256 KiB 输出窗口。仅在界面实际消费数据后累计回执。关闭、撤销和断线时释放连接，丢弃待发输入，禁止重放按键。
 - [原始字节处理](src/core/binary.ts)支持触摸快捷键、跨帧 UTF-8、32 KiB 单帧、64 KiB 待写上限和无损十进制计数，运行时不依赖浏览器接口。
@@ -47,11 +49,23 @@ npm test
 
 ## 本机 Server 验证
 
-使用支持 Agent 设备列表的 DN7 Server 二进制运行[集成测试](scripts/test-server.mjs)。脚本在回环地址启动独立进程并创建临时数据库。通过 Node 适配器让页面控制器接入两个一次性账户，验证 101 台设备、两页 API、六页移动端列表、身份关联、搜索、收藏、后台清理、账户隔离和登出。此测试不连接 Relay 或真实主机。
+使用支持 Agent 设备列表与个人方案的 DN7 Server 二进制运行[集成测试](scripts/test-server.mjs)。脚本在回环地址启动独立进程并创建临时数据库。通过 Node 适配器让页面控制器接入两个一次性账户，验证 101 台设备、两页 API、六页移动端列表、身份关联、个人方案、搜索、收藏、后台清理、账户隔离和登出。此测试不连接 Relay 或真实主机。
 
 ```sh
 npm run test:server -- ../DN7-Server/target/debug/dn7-server
 ```
+
+## 本机待命验证
+
+[待命验证脚本](scripts/test-standby.py)复用本机的 [Agent 联调工具](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab)，需要 Linux 或 macOS 和 Python 3。先构建 Server 与 Relay，再在 DN7-Agent 运行 `cargo build --locked -p dn7-agent-local --bins --examples` 构建 Agent 与材料生成器。预留回环端口 18444、18446、17446、19092。已验证的组合为 Server `5d2a35e`、Relay `2ea70fd`、Agent `d822377`。
+
+```sh
+npm run test:standby -- ../DN7-Agent/tools/local/lab \
+  ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug/dn7-relay \
+  ../DN7-Agent/target/debug/dn7-agent-local ../DN7-Agent/target/debug/examples/provision
+```
+
+测试使用两个一次性账户、临时数据库和独立的本机证书，验证设备离线、在线且未连接 Relay、待命就绪三个状态，检查另一账户不可见，撤销后原账户不再显示设备。临时会话仅经私有管道交给 Node 测试适配器。应用构建产物中不含账户凭据。
 
 ## 本机终端验证
 

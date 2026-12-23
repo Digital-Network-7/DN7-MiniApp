@@ -44,6 +44,7 @@ export interface Agent {
   device_name: string
   online: boolean
   metrics?: Metrics
+  standby?: boolean
 }
 export interface SessionInfo {
   account: Account
@@ -182,6 +183,25 @@ function unique<T extends { device_id: string }>(raw: unknown, read: (v: unknown
   check(new Set(items.map((item) => item.device_id)).size === items.length)
   return items
 }
+// Agent installation IDs change on replacement, even if the device ID
+// remains the same. Never attach a stale readiness signal by device alone.
+export function withRoutes(devices: Agent[], raw: unknown): Agent[] {
+  const entries = unique(shape(raw, ['items']).items, (value) => {
+    const item = shape(value, ['device_id', 'agent_id', 'ready'])
+    check(typeof item.ready === 'boolean')
+    return { device_id: uuid(item.device_id), agent_id: uuid(item.agent_id), ready: item.ready }
+  })
+  check(new Set(entries.map((item) => item.agent_id)).size === entries.length)
+  const routes = new Map(entries.map((row) => [row.device_id, row]))
+  return devices.map((device) => {
+    const state = routes.get(device.device_id)
+    const current = { ...device }
+    delete current.standby
+    if (device.online && state?.agent_id === device.agent_id) current.standby = state.ready
+    return current
+  })
+}
+
 export function agents(value: unknown) {
   const a = shape(value, ['enabled', 'items'])
   check(typeof a.enabled === 'boolean')
@@ -309,7 +329,9 @@ export class Library {
 function description(a: Agent): string {
   const m = a.metrics
   if (!a.online) return 'Agent · 离线'
-  if (!m) return 'Agent · 在线'
+  const standby = a.standby === undefined ? '待命未确认' : a.standby ? '待命就绪' : '暂未待命'
+  const summary = 'Agent · 在线 · ' + standby
+  if (!m) return summary
   // Rounding is solely for this short display, never protocol accounting.
   const memory = Math.round(
     100 * (1 - Number(m.memory.available_bytes) / Number(m.memory.total_bytes)),
@@ -318,7 +340,7 @@ function description(a: Agent): string {
     (100 * Number(m.root_filesystem.used_bytes)) / Number(m.root_filesystem.total_bytes),
   )
   return [
-    'Agent · 在线',
+    summary,
     m.cpu_busy_bp === undefined ? '' : 'CPU ' + (m.cpu_busy_bp / 100).toFixed(1) + '%',
     '内存 ' + memory + '%',
     '磁盘 ' + disk + '%',

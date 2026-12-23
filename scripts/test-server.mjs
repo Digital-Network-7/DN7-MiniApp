@@ -8,13 +8,7 @@ import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import api from '../dist/core/server.js'
-import runtime from '../dist/runtime/page.js'
-import timers from '../dist/runtime/timers.js'
-
-const origin = 'http://localhost:5173'
-function verify(ok, label) {
-  if (!ok) throw new Error(label)
-}
+import { origin, verify, loopback, createPage } from './loopback.mjs'
 const path = process.argv[2]
 verify(path, 'Supply a local DN7 Server executable')
 const work = await mkdtemp(join(tmpdir(), 'dn7-mini-test-'))
@@ -48,24 +42,7 @@ try {
     verify(session.status === 201, 'temporary test account creation failed')
     const { user, csrf_token } = await session.json()
     const cookie = session.headers.get('set-cookie').split(';')[0]
-    const transport = async (request, signal) => {
-      const response = await fetch(base + request.path, {
-        method: request.method,
-        headers: { ...request.headers, Origin: origin, Cookie: cookie },
-        redirect: 'error',
-        signal: signal
-          ? AbortSignal.any([signal, AbortSignal.timeout(6000)])
-          : AbortSignal.timeout(6000),
-        body: request.body,
-      })
-      const data = await response.arrayBuffer()
-      return {
-        status: response.status,
-        body: Buffer.from(data).toString('utf8'),
-        data,
-        type: response.headers.get('content-type'),
-      }
-    }
+    const transport = loopback(base, cookie)
     return {
       user,
       transport,
@@ -110,6 +87,11 @@ try {
     })
   }
   const catalog = await owner.client.load()
+  const billing = await owner.client.membership()
+  verify(
+    billing.plan === 'free' && billing.plans.map((p) => p.monthly).join(',') === '0,99,990',
+    'personal tier catalog',
+  )
   verify(
     catalog.account.id === owner.user.id && catalog.identities.length === 1,
     'identity ownership',
@@ -131,40 +113,21 @@ try {
   // This Node-only adapter keeps each test account's cookie inside its own
   // loopback HTTP closure. The native page receives only public metadata.
   let accountTransport = owner.transport
-  const settings = { origin: 'https://loopback-fixture.example.invalid', relays: [] }
-  const host = {
-    request(options) {
-      const abort = new AbortController()
-      verify(options.url.startsWith(settings.origin + '/api/v1/'), 'unexpected request origin')
-      const path = options.url.slice(settings.origin.length)
-      void accountTransport(
-        { path, method: options.method, headers: options.header, body: options.data },
-        abort.signal,
-      ).then(
-        (response) =>
-          options.success({
-            statusCode: response.status,
-            data: response.data,
-            header: { 'Content-Type': response.type },
-          }),
-        options.fail,
-      )
-      return { abort: () => abort.abort() }
-    },
-  }
-  const page = {
-    ...runtime.createPage(host, settings, timers.clock),
-    setData(patch, done) {
-      Object.assign(this.data, patch)
-      done?.()
-    },
-  }
+  const page = createPage((...args) => accountTransport(...args))
   page.onLoad()
   await page.onShow()
   verify(
     page.data.stage === 'ready' && page.data.total === 101 && page.data.pages === 6,
     'mobile paging',
   )
+  await page.personal()
+  verify(
+    page.data.personal === 'ready' &&
+      page.data.plan.current === 'Free' &&
+      page.data.plan.tiers.map((t) => t.priority).join(',') === '第三顺位,第二顺位,第一顺位',
+    'mobile membership',
+  )
+  page.closePlan()
   page.search({ detail: { value: '临时设备 100' } })
   verify(
     page.data.matches === 1 && page.data.rows[0].available === false,
@@ -193,7 +156,7 @@ try {
   )
   page.onUnload()
   console.log(
-    'Real DN7 Server passed. Two temporary accounts, 101 devices, two API pages, six mobile pages, search, favorites, background cleanup, account isolation and logout.',
+    'Real DN7 Server passed. Two temporary accounts, 101 devices, two API pages, six mobile pages, personal membership, search, favorites, background cleanup, account isolation and logout.',
   )
 } finally {
   if (processHandle?.pid && processHandle.exitCode === null && processHandle.signalCode === null) {

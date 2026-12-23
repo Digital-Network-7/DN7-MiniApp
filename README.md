@@ -8,11 +8,11 @@
 
 DN7 Mini App is the phone client for DN7. It shares saved hosts, identity references and device observations with the signed-in Server account.
 
-> **Offline development. WeChat has not been exercised.** Current tests run in Node and an isolated DN7 Server process. There is no verified platform login, real-device terminal or published Mini Program.
+> **Offline development. WeChat has not been exercised.** Page tests run in Node. The integration checks use isolated loopback processes. There is no verified platform login, real-device terminal or published Mini Program.
 
 ## Mobile workspace
 
-The [native page](src/pages/hosts/index.wxml) opens on **My devices**. Search by name, host, group or tag. Each page shows up to 18 devices. Authorized SSH hosts have a connect button. Agent entries show health only. The [icon](src/assets/dn7.png) comes from [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png).
+The [native page](src/pages/hosts/index.wxml) opens on **My devices**. Search by name, host, group or tag. Each page shows up to 18 devices. Authorized SSH hosts have a connect button. Agent entries show the latest observations and standby snapshot. The [icon](src/assets/dn7.png) comes from [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png).
 
 The [terminal](src/runtime/workspace.ts) opens at 42 columns by 22 rows. Input is masked by default. Send submits one line plus Return. Ctrl, arrow keys, Tab, Escape and Backspace send explicit key sequences. The input rejects pasted control bytes and multiple lines. Returning to the device list, hiding the page or backgrounding the app closes the terminal. Hiding also clears the device list, search, favorites, recents, draft and displayed output.
 
@@ -21,6 +21,8 @@ The [text viewport](src/core/screen.ts) handles split UTF-8, basic wide and comb
 ## Implemented client logic
 
 - [Inventory](src/core/assets.ts) reads account-scoped hosts, linked identities and optional Agent observations. Groups, search, favorites and the 12 most recently connected hosts stay in memory. An Agent observation confers no permission to open a terminal.
+- **Standby** is a read-only snapshot from `/api/v1/agent/routes`. A ready result needs an online device with the same device and installation IDs. Missing, replaced, duplicated or malformed records cannot show readiness. Tap Refresh to update the snapshot.
+- [Personal plans](src/core/membership.ts) compares Free, Pro and Ultra in RMB, with speed, scheduling priority and any published allowance or overage rate. The client reads `/api/v1/account/membership` on demand and rechecks the login and active plan. Byte counts remain exact decimal strings. Missing figures stay unknown. Refresh after five minutes, expiry or a UTC month boundary. There is no checkout or subscription action.
 - [Server access](src/core/server.ts) validates the active login before and after loading pages. A device needs an exact identity and version match on a preapproved Relay. Lost ticket issuance permits one status lookup and at most one atomic replacement of an unused first ticket.
 - [Terminal lifecycle](src/core/terminal.ts) checks the correlation ID, session, dimensions and 256 KiB output window. Credit follows display consumption. Closure, revocation and network loss release the connection and drop pending input. There is no input replay.
 - [Raw byte handling](src/core/binary.ts) supports touch shortcuts, split UTF-8 sequences, 32 KiB frames, a 64 KiB input limit and lossless decimal counters without requiring browser APIs.
@@ -47,11 +49,23 @@ The [adapter](src/runtime/native.ts) expects an authenticated account transport,
 
 ## Local Server check
 
-With an Agent-aware DN7 Server executable, run the [integration test](scripts/test-server.mjs). It creates its own temporary database and loopback process. A Node port connects the page controller to two disposable accounts and exercises 101 devices, two API pages, six mobile pages, linked identities, search, favorites, background cleanup, account isolation and logout. This check contacts no Relay or live machine.
+With a DN7 Server executable supporting Agent devices and personal membership, run the [integration test](scripts/test-server.mjs). It creates its own temporary database and loopback process. A Node port connects the page controller to two disposable accounts and exercises 101 devices, two API pages, six mobile pages, linked identities, personal plans, search, favorites, background cleanup, account isolation and logout. This check contacts no Relay or live machine.
 
 ```sh
 npm run test:server -- ../DN7-Server/target/debug/dn7-server
 ```
+
+## Local standby check
+
+The [standby test](scripts/test-standby.py) uses the local [Agent fixture](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab) on Linux or macOS with Python 3. Build the Server and Relay binaries plus the Agent tool and its provisioning example with `cargo build --locked -p dn7-agent-local --bins --examples` in DN7-Agent. Leave loopback ports 18444, 18446, 17446 and 19092 free. The verified combination uses Server `5d2a35e`, Relay `2ea70fd` and Agent `d822377`.
+
+```sh
+npm run test:standby -- ../DN7-Agent/tools/local/lab \
+  ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug/dn7-relay \
+  ../DN7-Agent/target/debug/dn7-agent-local ../DN7-Agent/target/debug/examples/provision
+```
+
+The harness uses two throwaway accounts, a temporary database and separate local certificates. It checks the page while a device is offline, online without a Relay and ready on standby. Another account cannot see the device. Revoking it removes the row. The test passes the disposable session over a private pipe into a Node-only HTTP adapter. No account material enters the app bundle.
 
 ## Local terminal check
 

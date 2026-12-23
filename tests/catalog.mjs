@@ -41,3 +41,25 @@ export const observed = {
     network: { received_bytes: '0', sent_bytes: '18446744073709551615' },
   },
 }
+export const standby = { device_id: observed.device_id, agent_id: observed.agent_id, ready: true }
+export const entitlements = {
+  plan: 'free',
+  revision: 1,
+  starts_at: Date.UTC(2027, 0, 1) / 1000,
+  ends_at: null,
+  period: { starts_at: Date.UTC(2027, 0, 1) / 1000, ends_at: Date.UTC(2027, 1, 1) / 1000 },
+  usage: null,
+  plans: [
+    ['free', 0, 10, 3],
+    ['pro', 99, 30, 2],
+    ['ultra', 990, 30, 1],
+  ].map(([plan, monthly_fen, speed_mbps, priority]) => ({
+    plan,
+    monthly_fen,
+    yearly_fen: monthly_fen * 10,
+    speed_mbps,
+    priority,
+    monthly_high_speed_bytes: null,
+    overage_kbps: null,
+  })),
+}

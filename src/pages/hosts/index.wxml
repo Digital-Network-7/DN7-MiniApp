@@ -5,65 +5,113 @@
       <text class="brand">DN7</text>
       <text class="subtitle">第七网络</text>
     </view>
-    <button wx:if="{{stage !== 'offline'}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
+    <button wx:if="{{stage === 'ready' ? personal === 'closed' : false}}" class="profile" bindtap="personal">个人方案</button>
+    <button wx:if="{{personal !== 'closed'}}" class="refresh" bindtap="closePlan">返回设备</button>
+    <button wx:elif="{{stage !== 'offline'}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
     <text wx:else class="offline">离线开发版</text>
   </view>
-  <view class="section">
-    <text class="title">我的设备</text>
-    <text wx:if="{{stage === 'ready'}}" class="total">{{total}}</text>
-  </view>
-  <block wx:if="{{stage === 'ready'}}">
-    <view class="search">
-      <view class="glass"></view>
-      <input class="query" maxlength="80" value="{{query}}" placeholder="搜索设备名、主机、分组或标签" bindinput="search" />
-      <button wx:if="{{query}}" class="clear" bindtap="clearSearch" aria-label="清空搜索">×</button>
+  <block wx:if="{{personal !== 'closed'}}">
+    <view class="section">
+      <text class="title">个人方案</text>
+      <button wx:if="{{personal !== 'loading'}}" class="plan-refresh" bindtap="personal">刷新</button>
     </view>
-    <view class="filters">
-      <button class="chip {{filter === 'favorite' ? 'chosen' : ''}}" bindtap="favorites">收藏</button>
-      <button class="chip {{filter === 'recent' ? 'chosen' : ''}}" bindtap="recent">最近连接</button>
-      <text class="hint">{{matches}} 台设备</text>
-    </view>
-    <view wx:if="{{rows.length}}" class="list">
-      <view class="host" wx:for="{{rows}}" wx:key="id">
-        <view class="symbol {{item.kind === 'agent' ? 'observed' : ''}}">{{item.kind === 'agent' ? 'A' : '›_'}}</view>
-        <view class="identity">
-          <text class="name">{{item.name}}</text>
-          <text class="detail">{{item.detail}}</text>
-          <text wx:if="{{item.kind === 'ssh' ? !item.available : false}}" class="unavailable">暂未获得连接许可</text>
-        </view>
-        <button class="pin {{item.favorite ? 'pinned' : ''}}" data-id="{{item.id}}" bindtap="favorite" aria-label="{{item.favorite ? '取消收藏' : '收藏设备'}}">{{item.favorite ? '★' : '☆'}}</button>
-        <button wx:if="{{item.available}}" class="connect" data-id="{{item.id}}" bindtap="open">连接</button>
+    <block wx:if="{{personal === 'ready' ? plan : false}}">
+      <view class="current-plan">
+        <text class="plan-label">当前方案</text>
+        <text class="plan-title">DN7 {{plan.current}}</text>
+        <text class="plan-details">{{plan.currentSpeed}}　·　{{plan.currentRank}}</text>
+        <text class="plan-valid">{{plan.validity}}</text>
       </view>
-    </view>
+      <view class="usage">
+        <text class="plan-heading">流量</text>
+        <text class="plan-note">{{plan.period}}</text>
+        <block wx:if="{{plan.usage.length}}">
+          <view wx:for="{{plan.usage}}" wx:key="label" class="reading">
+            <text>{{item.label}}</text><text class="amount">{{item.value}}</text>
+          </view>
+          <text class="plan-note">{{plan.asOf}}</text>
+        </block>
+        <text wx:else class="reading-empty">暂无已核对的用量数据</text>
+      </view>
+      <text class="plan-heading">权益对比</text>
+      <view class="plan-option {{item.selected ? 'selected-tier' : ''}}" wx:for="{{plan.tiers}}" wx:key="name">
+        <view class="tier-top">
+          <text class="tier-title">{{item.name}}</text>
+          <text wx:if="{{item.selected}}" class="tier-selected">当前</text>
+          <text class="tier-price">{{item.price}}</text>
+        </view>
+        <text class="tier-speed">高速 {{item.speed}}　·　调度{{item.priority}}</text>
+        <text wx:if="{{item.allowance}}" class="plan-note">{{item.allowance}}</text>
+        <text wx:if="{{item.overage}}" class="plan-note">{{item.overage}}</text>
+      </view>
+      <text class="plan-note">价格以人民币计。线路由系统自动分配，暂未开放在线订阅。</text>
+    </block>
     <view wx:else class="empty">
-      <text class="empty-title">{{total ? '没有匹配的设备' : '还没有设备'}}</text>
-      <text class="description">{{total ? '试试其他关键词，或取消上方筛选。' : '请先在网页端添加设备，然后刷新列表。'}}</text>
-    </view>
-    <view wx:if="{{pages > 1}}" class="pager">
-      <button disabled="{{page === 1}}" bindtap="previous">上一页</button>
-      <text>{{page}} / {{pages}}</text>
-      <button disabled="{{page === pages}}" bindtap="next">下一页</button>
+      <text wx:if="{{personal === 'loading'}}" class="empty-title">正在核对个人方案</text>
+      <text wx:elif="{{personal === 'stale'}}" class="empty-title">方案信息需刷新</text>
+      <text wx:else class="empty-title">暂时无法获取方案</text>
+      <text wx:if="{{personal !== 'loading'}}" class="description">请刷新后核对，也可以先返回设备列表。</text>
     </view>
   </block>
-  <view wx:else class="empty">
-    <block wx:if="{{stage === 'offline'}}">
-      <view class="illustration"><text>›_</text></view>
-      <text class="empty-title">尚未接入账户服务</text>
-      <text class="description">当前构建未启用网络。接入经过验证的账户后，才能查看自己的设备和连接权限。</text>
+  <block wx:else>
+    <view class="section">
+      <text class="title">我的设备</text>
+      <text wx:if="{{stage === 'ready'}}" class="total">{{total}}</text>
+    </view>
+    <block wx:if="{{stage === 'ready'}}">
+      <view class="search">
+        <view class="glass"></view>
+        <input class="query" maxlength="80" value="{{query}}" placeholder="搜索设备名、主机、分组或标签" bindinput="search" />
+        <button wx:if="{{query}}" class="clear" bindtap="clearSearch" aria-label="清空搜索">×</button>
+      </view>
+      <view class="filters">
+        <button class="chip {{filter === 'favorite' ? 'chosen' : ''}}" bindtap="favorites">收藏</button>
+        <button class="chip {{filter === 'recent' ? 'chosen' : ''}}" bindtap="recent">最近连接</button>
+        <text class="hint">{{matches}} 台设备</text>
+      </view>
+      <text wx:if="{{agentSnapshot}}" class="snapshot">Agent 状态为上次刷新结果，仅供查看。</text>
+      <view wx:if="{{rows.length}}" class="list">
+        <view class="host" wx:for="{{rows}}" wx:key="id">
+          <view class="symbol {{item.kind === 'agent' ? 'observed' : ''}}">{{item.kind === 'agent' ? 'A' : '›_'}}</view>
+          <view class="identity">
+            <text class="name">{{item.name}}</text>
+            <text class="detail">{{item.detail}}</text>
+            <text wx:if="{{item.kind === 'ssh' ? !item.available : false}}" class="unavailable">暂未获得连接许可</text>
+          </view>
+          <button class="pin {{item.favorite ? 'pinned' : ''}}" data-id="{{item.id}}" bindtap="favorite" aria-label="{{item.favorite ? '取消收藏' : '收藏设备'}}">{{item.favorite ? '★' : '☆'}}</button>
+          <button wx:if="{{item.available}}" class="connect" data-id="{{item.id}}" bindtap="open">连接</button>
+        </view>
+      </view>
+      <view wx:else class="empty">
+        <text class="empty-title">{{total ? '没有匹配的设备' : '还没有设备'}}</text>
+        <text class="description">{{total ? '试试其他关键词，或取消上方筛选。' : '请先在网页端添加设备，然后刷新列表。'}}</text>
+      </view>
+      <view wx:if="{{pages > 1}}" class="pager">
+        <button disabled="{{page === 1}}" bindtap="previous">上一页</button>
+        <text>{{page}} / {{pages}}</text>
+        <button disabled="{{page === pages}}" bindtap="next">下一页</button>
+      </view>
     </block>
-    <block wx:elif="{{stage === 'loading'}}">
-      <text class="empty-title">正在同步设备</text>
-      <text class="description">正在核对账户与连接许可。</text>
-    </block>
-    <block wx:elif="{{stage === 'expired'}}">
-      <text class="empty-title">请重新验证账户</text>
-      <text class="description">登录状态已失效。请在可信账户入口重新验证后刷新。</text>
-    </block>
-    <block wx:else>
-      <text class="empty-title">暂时无法同步</text>
-      <text class="description">未能读取完整设备列表，请检查网络后刷新。</text>
-    </block>
-  </view>
+    <view wx:else class="empty">
+      <block wx:if="{{stage === 'offline'}}">
+        <view class="illustration"><text>›_</text></view>
+        <text class="empty-title">尚未接入账户服务</text>
+        <text class="description">当前构建未启用网络。接入经过验证的账户后，才能查看自己的设备和连接权限。</text>
+      </block>
+      <block wx:elif="{{stage === 'loading'}}">
+        <text class="empty-title">正在同步设备</text>
+        <text class="description">正在核对账户与连接许可。</text>
+      </block>
+      <block wx:elif="{{stage === 'expired'}}">
+        <text class="empty-title">请重新验证账户</text>
+        <text class="description">登录状态已失效。请在可信账户入口重新验证后刷新。</text>
+      </block>
+      <block wx:else>
+        <text class="empty-title">暂时无法同步</text>
+        <text class="description">未能读取完整设备列表，请检查网络后刷新。</text>
+      </block>
+    </view>
+  </block>
   <text class="development">开发预览 · 尚未经过微信真机验证</text>
 </view>
 

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { clock, ids, initial, grant, endpoint, tick } from './shared.mjs'
 import { bytes, fakeSocket, reply, settings } from './ports.mjs'
-import { user, host, identity, capability, observed } from './catalog.mjs'
+import { user, host, identity, capability, observed, standby, entitlements } from './catalog.mjs'
 import runtime from '../dist/runtime/page.js'
 
 const select = (id) => ({ currentTarget: { dataset: { id } } })
@@ -34,6 +34,8 @@ function scenario({ configured = true, respond, manual = false } = {}) {
           devices: reply({ items: [host], next_cursor: null }),
           identities: reply({ items: [identity], next_cursor: null }),
           'agent/devices': reply({ enabled: true, items: [observed] }),
+          'agent/routes': reply({ items: [standby] }),
+          'account/membership': reply(entitlements),
           'sessions/capabilities': reply({ items: [capability] }),
           sessions: reply(grant, 201),
           ['sessions/' + grant.session_id]: reply(null, 204),
@@ -356,4 +358,119 @@ test('late assets cannot cross a page lifecycle, and the unloaded page receives 
   page.refresh()
   page.onShow()
   assert.equal(patches.length, expected)
+})
+test('membership preserves device context, never starts payment and unsets stale data after five minutes', async () => {
+  const { page, time, requests, sockets, patches } = scenario()
+  await page.onShow()
+  assert.match(page.data.rows[1].detail, /待命就绪/)
+  assert.equal(page.data.agentSnapshot, true)
+  page.search(input('linux'))
+  assert.equal(page.data.agentSnapshot, false)
+  await page.personal()
+  assert.equal(page.data.personal, 'ready')
+  assert.equal(page.data.plan.current, 'Free')
+  assert.equal(page.data.plan.tiers[2].priority, '第一顺位')
+  assert.ok(requests.every((r) => r.method === 'GET'))
+  assert.equal(sockets.length, 0)
+  page.open(select(host.id))
+  await tick()
+  assert.ok(requests.every((r) => r.method === 'GET'))
+  for (const secret of [user.user.id, user.csrf_token, user.user.email, standby.agent_id])
+    assert.ok(!JSON.stringify(patches).includes(secret))
+  time.advance(299999)
+  assert.equal(page.data.personal, 'ready')
+  time.advance(1)
+  assert.equal(page.data.personal, 'stale')
+  assert.equal(page.data.plan, null)
+  await page.personal()
+  page.closePlan()
+  assert.equal(page.data.query, 'linux')
+  assert.equal(page.data.personal, 'closed')
+  assert.equal(page.data.matches, 1)
+  assert.equal(page.data.plan, null)
+  assert.equal(time.pending(), 0)
+  page.onUnload()
+})
+test('an expiring entitlement or calendar month stops display at its exact deadline', async () => {
+  for (const paid of [true, false]) {
+    const { page, time } = scenario({
+      respond(path) {
+        if (!paid) return
+        if (path === 'account/membership')
+          return reply({ ...entitlements, plan: 'ultra', ends_at: Math.floor(time.now() / 1000) + 1 })
+        if (path === 'auth/me') return reply({ ...user, user: { ...user.user, plan: 'ultra' } })
+      },
+    })
+    await page.onShow()
+    if (!paid) time.advance(entitlements.period.ends_at * 1000 - time.now() - 1000)
+    await page.personal()
+    assert.equal(page.data.plan.current, paid ? 'Ultra' : 'Free')
+    time.advance(999)
+    assert.equal(page.data.personal, 'ready')
+    time.advance(1)
+    assert.equal(page.data.personal, 'stale')
+    assert.equal(page.data.plan, null)
+    if (!paid) {
+      await page.personal()
+      assert.equal(page.data.personal, 'stale')
+      assert.equal(page.data.plan, null)
+    }
+    page.onUnload()
+    assert.equal(time.pending(), 0)
+  }
+})
+test('loss of membership data retains devices, loss of login clears the entire page', async () => {
+  let status = 503
+  const { page, time } = scenario({
+    respond(path) {
+      if (path === 'account/membership') return reply(null, status)
+      if (path === 'agent/routes') return reply({ items: [{ ...standby, agent_id: ids[8] }] })
+    },
+  })
+  await page.onShow()
+  assert.match(page.data.rows[1].detail, /待命未确认/)
+  await page.personal()
+  assert.equal(page.data.personal, 'failed')
+  assert.equal(page.data.plan, null)
+  page.closePlan()
+  assert.equal(page.data.total, 2)
+  status = 401
+  await page.personal()
+  assert.equal(page.data.stage, 'expired')
+  assert.equal(page.data.personal, 'closed')
+  assert.equal(page.data.plan, null)
+  assert.deepEqual(page.data.rows, [])
+  assert.equal(time.pending(), 0)
+  page.onUnload()
+})
+test('late membership replies cannot repopulate a closed view or a new page generation', async () => {
+  for (const hide of [true, false]) {
+    let blocked
+    const { page, time } = scenario({
+      respond(path, req) {
+        if (path === 'account/membership' && !blocked) {
+          blocked = req
+          return false
+        }
+      },
+    })
+    await page.onShow()
+    const pending = page.personal()
+    assert.equal(page.data.personal, 'loading')
+    if (hide) {
+      page.onHide()
+      await page.onShow()
+    } else page.closePlan()
+    blocked.success(reply(entitlements))
+    await pending
+    assert.equal(page.data.personal, 'closed')
+    assert.equal(page.data.plan, null)
+    assert.equal(time.pending(), 0)
+    await page.personal()
+    assert.equal(page.data.personal, 'ready')
+    page.onHide()
+    assert.equal(page.data.plan, null)
+    assert.equal(time.pending(), 0)
+    page.onUnload()
+  }
 })
