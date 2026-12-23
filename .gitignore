@@ -13,3 +13,9 @@ Thumbs.db
 
 # Personal settings in WeChat DevTools
 project.private.config.json
+
+# Offline build and reviewed local endpoint settings
+node_modules/
+dist/
+config.local.json
+*.tsbuildinfo

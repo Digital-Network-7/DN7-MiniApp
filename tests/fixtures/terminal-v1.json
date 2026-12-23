@@ -1,0 +1,371 @@
+{
+  "commit": "646b66636c5830730f5f8c85bf37d4353b3d3d95e4492fb0bf526b93d5f6f147",
+  "cases": [
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "array-payload.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.ack\",\n  \"payload\": [\n    {\n      \"consumed_bytes\": \"3\"\n    }\n  ]\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "decimal-cols.json",
+      "raw": "{\"v\":1,\"type\":\"terminal.resize\",\"payload\":{\"cols\":1.0,\"rows\":50}}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "duplicate-field.json",
+      "raw": "{\"v\":1,\"v\":1,\"type\":\"terminal.ack\",\"payload\":{\"consumed_bytes\":\"3\"}}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "duplicate-nested-key.json",
+      "raw": "{\"v\":1,\"type\":\"terminal.resize\",\"payload\":{\"cols\":137,\"rows\":43,\"cols\":91}}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "excessive-cols.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.resize\",\n  \"payload\": {\n    \"cols\": 1001,\n    \"rows\": 43\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "exponent-rows.json",
+      "raw": "{\"v\":1,\"type\":\"terminal.resize\",\"payload\":{\"cols\":160,\"rows\":1e0}}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "leading-zero.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.ack\",\n  \"payload\": {\n    \"consumed_bytes\": \"03\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "lone-surrogate.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.attach\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"ticket\": \"\\uD800\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "missing-request-id.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.attach\",\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"ticket\": \"EXAMPLE_ONLY\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "null-id.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.attach\",\n  \"request_id\": null,\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"ticket\": \"EXAMPLE_ONLY\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "number-ack.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.ack\",\n  \"payload\": {\n    \"consumed_bytes\": 3\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "object-reason.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.close\",\n  \"payload\": {\n    \"reason\": {\n      \"user\": null\n    }\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "u64-overflow.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.ack\",\n  \"payload\": {\n    \"consumed_bytes\": \"18446744073709551616\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "unexpected-request-id.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.ack\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"consumed_bytes\": \"3\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "unknown-type.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.unknown\",\n  \"payload\": {\n    \"consumed_bytes\": \"3\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "unsupported-version.json",
+      "raw": "{\n  \"v\": 2,\n  \"type\": \"terminal.ack\",\n  \"payload\": {\n    \"consumed_bytes\": \"3\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "wrong-direction.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.ready\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"cols\": 137,\n    \"rows\": 43,\n    \"output_window_bytes\": 262144\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "client",
+      "name": "zero-rows.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.resize\",\n  \"payload\": {\n    \"cols\": 137,\n    \"rows\": 0\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "empty-port.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://relay.example.invalid:/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "host-underscore.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://bad_host.example.invalid/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "idna.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://xn--a.example.invalid/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "invalid-host.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://[not-ip]/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "invalid-session.json",
+      "raw": "{\n  \"session_id\": \"malformed\",\n  \"relay_url\": \"wss://relay.example.invalid/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "ipv4-hex.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://0x7f000001/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "ipv4-overflow.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://256.0.0.1/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "ipv4-shorthand.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://127.1/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "ipv6-suffix.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://[2001:db8::1]x:22/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "non-ascii-port.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://relay.example.invalid:１２３/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "port-overflow.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://[2001:db8::1]:65536/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "signed-port.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://relay.example.invalid:+123/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "ticket-in-url.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://relay.example.invalid/ws/v1/terminal?ticket=EXAMPLE_ONLY\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "unbracketed-ipv6.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://2001:db8::1/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "issued",
+      "name": "zero-port.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://relay.example.invalid:0/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "relay",
+      "name": "error-details.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"error\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"code\": \"ssh.host_key_changed\",\n    \"fatal\": true,\n    \"retryable\": false,\n    \"details\": \"EXAMPLE_ONLY\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "relay",
+      "name": "excessive-window.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.ready\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"cols\": 137,\n    \"rows\": 43,\n    \"output_window_bytes\": 262145\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "relay",
+      "name": "extra-field.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.ready\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"cols\": 137,\n    \"rows\": 43,\n    \"output_window_bytes\": 262144,\n    \"extra\": true\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "relay",
+      "name": "lone-surrogate.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"error\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"code\": \"\\uDC00\",\n    \"fatal\": true,\n    \"retryable\": false\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "relay",
+      "name": "wrong-direction.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.resize\",\n  \"payload\": {\n    \"cols\": 160,\n    \"rows\": 50\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "request",
+      "name": "array.json",
+      "raw": "[\n  {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"purpose\": \"terminal\",\n    \"terminal\": {\n      \"cols\": 137,\n      \"rows\": 43\n    }\n  }\n]\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "request",
+      "name": "missing-terminal.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"purpose\": \"terminal\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "request",
+      "name": "nil-device.json",
+      "raw": "{\n  \"device_id\": \"00000000-0000-0000-0000-000000000000\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"purpose\": \"terminal\",\n  \"terminal\": {\n    \"cols\": 137,\n    \"rows\": 43\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "request",
+      "name": "wrong-purpose.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"purpose\": \"file\",\n  \"terminal\": {\n    \"cols\": 137,\n    \"rows\": 43\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "direction": "request",
+      "name": "wrong-version-id.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-7a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"purpose\": \"terminal\",\n  \"terminal\": {\n    \"cols\": 137,\n    \"rows\": 43\n  }\n}\n"
+    },
+    {
+      "kind": "receive-only",
+      "direction": "relay",
+      "name": "unknown-error.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"error\",\n  \"payload\": {\n    \"code\": \"future.private_text\",\n    \"fatal\": true,\n    \"retryable\": true\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "client",
+      "name": "ack-max.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.ack\",\n  \"payload\": {\n    \"consumed_bytes\": \"18446744073709551615\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "client",
+      "name": "ack.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.ack\",\n  \"payload\": {\n    \"consumed_bytes\": \"3\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "client",
+      "name": "attach.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.attach\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"ticket\": \"EXAMPLE_ONLY\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "client",
+      "name": "close.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.close\",\n  \"payload\": {\n    \"reason\": \"user\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "client",
+      "name": "paired-surrogates.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.attach\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"ticket\": \"\\uD83D\\uDE80\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "client",
+      "name": "resize.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"terminal.resize\",\n  \"payload\": {\n    \"cols\": 160,\n    \"rows\": 50\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "issued",
+      "name": "idna.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://xn--bcher-kva.example.invalid/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "issued",
+      "name": "ipv4.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://192.0.2.1:1/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "issued",
+      "name": "ipv6.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://[2001:db8::1]:65535/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "issued",
+      "name": "issued.json",
+      "raw": "{\n  \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n  \"relay_url\": \"wss://relay.example.invalid/ws/v1/terminal\",\n  \"ticket\": \"EXAMPLE_ONLY\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "relay",
+      "name": "closed.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.closed\",\n  \"payload\": {\n    \"reason\": \"user\",\n    \"exit_code\": 0\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "relay",
+      "name": "error.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"error\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"code\": \"ssh.host_key_changed\",\n    \"fatal\": true,\n    \"retryable\": false\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "relay",
+      "name": "ready.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"session.ready\",\n  \"request_id\": \"b44ac0fc-85b9-4c86-ab99-012f2700d6bb\",\n  \"payload\": {\n    \"session_id\": \"14864f18-6003-4325-b558-500202e27a0d\",\n    \"cols\": 137,\n    \"rows\": 43,\n    \"output_window_bytes\": 262144\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "relay",
+      "name": "retryable.json",
+      "raw": "{\n  \"v\": 1,\n  \"type\": \"error\",\n  \"payload\": {\n    \"code\": \"relay.unavailable\",\n    \"fatal\": false,\n    \"retryable\": true\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "direction": "request",
+      "name": "create.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"purpose\": \"terminal\",\n  \"terminal\": {\n    \"cols\": 137,\n    \"rows\": 43\n  }\n}\n"
+    }
+  ],
+  "vectors": {
+    "client": [
+      "1b5b410003087fe4",
+      "b8ad0d",
+      "ff80"
+    ],
+    "relay": [
+      "1b5b33316de4b8",
+      "ad1b5b306d0d0a",
+      "0080ff"
+    ]
+  }
+}

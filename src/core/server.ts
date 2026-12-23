@@ -1,0 +1,232 @@
+import {
+  agents,
+  capabilities,
+  device,
+  identity,
+  resolve,
+  sessionInfo,
+  type Catalog,
+  type SessionInfo,
+} from './assets'
+import { length } from './binary'
+import { check, Fault } from './fault'
+import { parse, shape, uuid } from './json'
+import { issued, request, size, status, type Grant, type Policy, type Size } from './wire'
+
+export interface Request {
+  readonly method: 'GET' | 'POST' | 'DELETE'
+  readonly path: string
+  readonly headers: Readonly<Record<string, string>>
+  readonly body?: string
+}
+export interface Response {
+  status: number
+  body: string
+}
+export type Http = (request: Request) => Promise<Response>
+export type NewId = () => Promise<string>
+export interface Authority {
+  readonly endpoint: string
+  issue(dimensions: Size, active: () => boolean): Promise<Grant>
+  revoke(id: string): Promise<void>
+}
+const BASE = '/api/v1'
+const SESSIONS = '/sessions'
+const PAGE = 512 * 1024
+
+class TransportLoss extends Fault {
+  constructor() {
+    super('unavailable')
+  }
+}
+
+async function pages<T extends { id: string }>(
+  load: (cursor: string) => Promise<string>,
+  read: (value: unknown) => T,
+) {
+  const items: T[] = []
+  let cursor = ''
+  let total = 0
+  for (;;) {
+    const raw = await load(cursor)
+    total += length(raw)
+    check(total <= 8 * 1024 * 1024, 'overloaded')
+    const page = shape(parse(raw, PAGE), ['items', 'next_cursor'])
+    check(Array.isArray(page.items) && page.items.length <= 100)
+    let last = cursor
+    for (const raw of page.items) {
+      const item = read(raw)
+      check(item.id > last)
+      last = item.id
+      items.push(item)
+    }
+    if (page.next_cursor === null) return items
+    cursor = uuid(page.next_cursor)
+    check(page.items.length === 100 && cursor === last)
+  }
+}
+
+interface Scope {
+  stamp: number
+  session: SessionInfo
+  catalog: Catalog
+}
+
+// The injected transport owns one authenticated account. Neither cookies nor
+// CSRF values are exposed in the view model or copied into Relay traffic.
+export class Server {
+  private stamp = 0
+  private scope: Scope | undefined
+
+  constructor(
+    private readonly http: Http,
+    private readonly permits: Policy,
+    private readonly id: NewId,
+    private readonly invalidated: () => void = () => {},
+  ) {}
+
+  clear() {
+    this.scope = undefined
+    this.stamp++
+  }
+  private current(stamp: number) {
+    check(stamp === this.stamp, 'wrong-session')
+  }
+
+  private async call(
+    stamp: number,
+    path: string,
+    expected: number,
+    method: Request['method'] = 'GET',
+    body?: string,
+    extra: Record<string, string> = {},
+  ): Promise<string> {
+    this.current(stamp)
+    const headers: Record<string, string> = { Accept: 'application/json', ...extra }
+    if (method !== 'GET') {
+      check(this.scope?.stamp === stamp, 'wrong-session')
+      headers['X-CSRF-Token'] = this.scope.session.csrf
+    }
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    let result: Response
+    try {
+      result = await this.http({
+        method,
+        path: BASE + path,
+        headers,
+        ...(body === undefined ? {} : { body }),
+      })
+    } catch (error) {
+      this.current(stamp)
+      if (error instanceof Fault) throw error
+      throw new TransportLoss()
+    }
+    this.current(stamp)
+    if (result.status === 401) {
+      this.clear()
+      this.invalidated()
+      throw new Fault('wrong-session')
+    }
+    if ([403, 404, 409].includes(result.status)) throw new Fault('denied')
+    if (result.status !== expected) throw new Fault('unavailable')
+    check(typeof result.body === 'string' && result.body.length <= PAGE)
+    return result.body
+  }
+
+  async load(): Promise<Catalog> {
+    this.clear()
+    const stamp = this.stamp
+    const readSession = async () => sessionInfo(parse(await this.call(stamp, '/auth/me', 200)))
+    const start = await readSession()
+    const get = (path: string) => (cursor: string) =>
+      this.call(stamp, path + (cursor ? '?after=' + uuid(cursor) : ''), 200)
+    const [devices, identities, rawCapabilities, rawAgents] = await Promise.all([
+      pages(get('/devices'), device),
+      pages(get('/identities'), identity),
+      this.call(stamp, SESSIONS + '/capabilities', 200),
+      this.call(stamp, '/agent/devices', 200),
+    ])
+    const hints = capabilities(parse(rawCapabilities, PAGE)).filter((c) => this.permits(c.relay_url))
+    const reported = agents(parse(rawAgents, PAGE))
+    const end = await readSession()
+    this.current(stamp)
+    check(start.account.id === end.account.id && start.csrf === end.csrf, 'wrong-session')
+    const catalog: Catalog = {
+      account: end.account,
+      devices,
+      identities,
+      capabilities: hints,
+      agents: reported.items,
+      agentEnabled: reported.enabled,
+    }
+    this.scope = { stamp, session: end, catalog }
+    return catalog
+  }
+
+  authority(deviceId: string): Authority {
+    const scope = this.scope
+    check(scope, 'wrong-session')
+    const cap = resolve(scope.catalog, uuid(deviceId))
+    check(cap && this.permits(cap.relay_url), 'denied')
+    const endpoint = cap.relay_url
+    const { device_id, identity_id } = cap
+    const revoke = async (id: string) => {
+      await this.call(scope.stamp, SESSIONS + '/' + uuid(id), 204, 'DELETE')
+    }
+    return {
+      endpoint,
+      revoke,
+      issue: async (dimensions, active) => {
+        const key = uuid(await this.id())
+        const body = JSON.stringify(
+          request(
+            JSON.stringify({
+              device_id,
+              identity_id,
+              purpose: 'terminal',
+              terminal: size(dimensions),
+            }),
+          ),
+        )
+        const send = (suffix: string, expected: number, replace = false) => {
+          check(active(), 'closed')
+          this.current(scope.stamp)
+          return this.call(scope.stamp, SESSIONS + suffix, expected, 'POST', body, {
+            'Idempotency-Key': key,
+            ...(replace ? { 'X-Ticket-Generation': '1' } : {}),
+          })
+        }
+        let raw: string
+        let previous: string | undefined
+        try {
+          raw = await send('', 201)
+        } catch (error) {
+          if (!(error instanceof TransportLoss)) throw error
+          // Never issue another creation after an uncertain result. Only an
+          // unredeemed first ticket on the same operation can be replaced.
+          try {
+            const operation = status(await send('/status', 200))
+            check(operation.state === 'issued' && operation.generation === '1', 'uncertain')
+            previous = operation.session_id
+            raw = await send('/replace', 200, true)
+          } catch {
+            if (previous) void revoke(previous).catch(() => {})
+            throw new Fault('uncertain')
+          }
+        }
+        const grant = issued(raw, this.permits, (id) => {
+          void revoke(previous ?? id).catch(() => {})
+        })
+        if (
+          !active() ||
+          grant.relay_url !== endpoint ||
+          (previous && grant.session_id !== previous)
+        ) {
+          void revoke(previous ?? grant.session_id).catch(() => {})
+          throw new Fault(active() ? 'unapproved' : 'closed')
+        }
+        return grant
+      },
+    }
+  }
+}

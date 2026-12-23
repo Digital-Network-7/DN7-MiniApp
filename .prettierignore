@@ -1,0 +1,8 @@
+node_modules
+dist
+tests/fixtures
+package-lock.json
+*.wxss
+*.wxml
+*.md
+config.local.json
