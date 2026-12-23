@@ -320,3 +320,31 @@ test('a later withdrawal blocks a prepared or unconsumed file operation', async 
     assert.equal(calls.filter((r) => r.method === 'POST').length, released ? 1 : 0)
   }
 })
+test('a newer observation during ticket issuance discards and releases the stale terminal grant', async () => {
+  for (const changed of ['revoked', 'trusted']) {
+    const pending = waitable()
+    let now = reviewed(record('trusted', 2))
+    const { client, calls } = await session((r) => {
+      if (r.path === keyPath) return now
+      if (r.path === '/api/v1/sessions') return pending.promise
+    })
+    const authority = client.authority(host.id)
+    const delivery = authority.issue(initial, () => true)
+    await tick()
+    assert.equal(calls.at(-1).path, '/api/v1/sessions')
+    now = reviewed(record(changed, 3, { target: previous }))
+    await assert.rejects(
+      authority.issue(initial, () => true),
+      { problem: changed === 'revoked' ? 'denied' : 'conflict' },
+    )
+    pending.resolve(response(grant, 201))
+    await assert.rejects(delivery, { problem: 'denied' })
+    assert.deepEqual(
+      calls.filter((r) => r.method !== 'GET').map((r) => [r.method, r.path]),
+      [
+        ['POST', '/api/v1/sessions'],
+        ['DELETE', '/api/v1/sessions/' + grant.session_id],
+      ],
+    )
+  }
+})

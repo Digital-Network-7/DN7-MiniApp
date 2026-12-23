@@ -448,15 +448,18 @@ export class Server {
         const grant = issued(raw, this.permits, (id) => {
           void revoke(previous ?? id).catch(() => {})
         })
-        if (
-          !active() ||
-          grant.relay_url !== endpoint ||
-          (previous && grant.session_id !== previous)
-        ) {
+        try {
+          check(active(), 'closed')
+          eligible()
+          check(
+            grant.relay_url === endpoint && (!previous || grant.session_id === previous),
+            'unapproved',
+          )
+          return grant
+        } catch (error) {
           void revoke(previous ?? grant.session_id).catch(() => {})
-          throw new Fault(active() ? 'unapproved' : 'closed')
+          throw error
         }
-        return grant
       },
     }
   }
