@@ -18,6 +18,14 @@ The [terminal](src/runtime/workspace.ts) opens at 42 columns by 22 rows. Input i
 
 The [text viewport](src/core/screen.ts) handles split UTF-8, basic wide and combining characters, cursor movement, erase, scrolling and the alternate buffer. It discards escape strings and never acts on links or clipboard instructions. It currently omits color, selection, scrollback and general full-screen application support.
 
+## Edit a host or login identity
+
+Choose **编辑主机** on an existing SSH row or **身份** in the device toolbar. The [editor](src/runtime/editor.ts) supports name, raw DNS or IP address, port, group, one tag per line and an optional reference to an identity from the same account. Search identities by name, username or identifier suffix. Identity editing changes the name, username and authentication method only. Passwords, private keys, new records, deletion and Agent configuration are outside this form.
+
+Review the normalized values and affected references before saving. The [update controller](src/core/inventory.ts) checks the login, uses the reviewed revision in `If-Match` and verifies the next revision. Host updates also reread the selected identity before and after saving. Server applies its atomic version check to the edited record. It does not lock two records together.
+
+A conflicting revision preserves the draft for inspection. A lost result offers a read-only check without issuing another PUT. Returning from the editor reloads the catalog and connection permissions. Explicit discard, a changed account or backgrounding clears the draft. If a request was already sent, reload to check its outcome. Do not place passwords or keys in public metadata.
+
 ## Personal snippets
 
 Open **快捷指令** in an active terminal with an empty draft and Ctrl released. [The selector](src/runtime/snippets.ts) reads the account library on demand, shows eight names per page and searches by name. Choose **查看** to review the full command, host, port and identity. Confirm within 30 seconds to fill the local input. The client rechecks the record, revision and current login before filling. A changed record, hidden page, lost session or expired review clears the selection.
@@ -63,7 +71,7 @@ The [adapter](src/runtime/native.ts) expects an authenticated account transport,
 
 ## Local Server check
 
-With a DN7 Server executable supporting Agent devices and personal membership, run the [integration test](scripts/test-server.mjs). It creates its own temporary database and loopback process. A Node port connects the page controller to two disposable accounts and exercises 101 devices, two API pages, six mobile pages, linked identities, personal plans, search, favorites, background cleanup, account isolation and logout. This check contacts no Relay or live machine.
+With a DN7 Server executable supporting Agent devices and personal membership, run the [integration test](scripts/test-server.mjs). It creates its own temporary database and loopback process. A Node port connects the page controller to two disposable accounts and exercises 101 devices, two API pages, six mobile pages, linked identities, personal plans, search, favorites, concurrent host updates, identity edits, lost write responses, background cleanup, account isolation and logout. This check contacts no Relay or live machine.
 
 ```sh
 npm run test:server -- ../DN7-Server/target/debug/dn7-server

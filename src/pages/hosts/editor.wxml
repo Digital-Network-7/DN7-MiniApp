@@ -1,0 +1,84 @@
+<template name="editor">
+  <view class="section">
+    <text class="title">{{editor.title}}</text>
+  </view>
+  <view wx:if="{{editor.discard}}" class="editor-sheet">
+    <text class="editor-title">要舍弃本次草稿吗？</text>
+    <text class="editor-caption">返回设备后会重新获取最新记录。已经提交的修改无法通过舍弃草稿撤销。</text>
+    <button class="editor-primary" data-token="{{editor.token}}" data-action="resume" bindtap="editAction">保留草稿</button>
+    <button class="editor-secondary editor-caution" data-token="{{editor.token}}" data-action="discard" bindtap="editAction">舍弃草稿并刷新</button>
+  </view>
+  <block wx:elif="{{editor.mode === 'list' || editor.mode === 'pick'}}">
+    <view class="search">
+      <view class="glass"></view>
+      <input class="query" maxlength="80" value="{{editor.query}}" placeholder="搜索身份、用户名或编号尾号" data-token="{{editor.token}}" data-field="query" bindinput="editValue" />
+    </view>
+    <text class="editor-caption">{{editor.mode === 'list' ? '选择要编辑的身份。密码和私钥请勿填入身份信息。' : '选择用于此主机的登录身份。保存前可再次核对。'}}</text>
+    <view wx:if="{{editor.choices.length}}" class="list">
+      <button class="editor-choice" wx:for="{{editor.choices}}" wx:key="key" data-token="{{editor.token}}" data-action="choose" data-id="{{item.key}}" bindtap="editAction">
+        <view class="editor-name">
+          <text class="name">{{item.name}}</text>
+          <text class="detail">{{item.detail}}</text>
+        </view>
+        <text class="editor-link">{{editor.mode === 'list' ? '编辑' : '选择'}}</text>
+      </button>
+    </view>
+    <view wx:else class="empty">
+      <text class="empty-title">{{editor.query ? '没有匹配的身份' : '还没有可用身份'}}</text>
+      <text class="description">{{editor.query ? '请尝试其他关键词。' : '请先在网页端添加登录身份。'}}</text>
+    </view>
+    <view wx:if="{{editor.pages > 1}}" class="pager">
+      <button disabled="{{editor.page === 1}}" data-token="{{editor.token}}" data-action="previous" bindtap="editAction">上一页</button>
+      <text>{{editor.page}} / {{editor.pages}}</text>
+      <button disabled="{{editor.page === editor.pages}}" data-token="{{editor.token}}" data-action="next" bindtap="editAction">下一页</button>
+    </view>
+  </block>
+  <block wx:else>
+    <text class="editor-source">{{editor.original}}</text>
+    <text class="editor-caption">{{editor.info}}</text>
+    <view wx:if="{{editor.stage === 'draft'}}" class="editor-sheet">
+      <text class="editor-label">名称</text>
+      <input class="editor-input" maxlength="256" value="{{editor.form.name}}" placeholder="最多 80 个字符" data-token="{{editor.token}}" data-field="name" bindinput="editValue" />
+      <block wx:if="{{editor.mode === 'devices'}}">
+        <text class="editor-label">主机地址</text>
+        <input class="editor-input" maxlength="512" value="{{editor.form.host}}" placeholder="域名、IPv4 或 IPv6" data-token="{{editor.token}}" data-field="host" bindinput="editValue" />
+        <text class="editor-label">端口</text>
+        <input class="editor-input" type="number" maxlength="8" value="{{editor.form.port}}" placeholder="1–65535" data-token="{{editor.token}}" data-field="port" bindinput="editValue" />
+        <text class="editor-label">分组</text>
+        <input class="editor-input" maxlength="256" value="{{editor.form.group}}" placeholder="可选，最多 64 个字符" data-token="{{editor.token}}" data-field="group" bindinput="editValue" />
+        <text class="editor-label">标签</text>
+        <textarea class="editor-input editor-tags" maxlength="2048" value="{{editor.form.tags}}" placeholder="一行一个标签，最多 16 个，每个不超过 32 个字符" data-token="{{editor.token}}" data-field="tags" bindinput="editValue"></textarea>
+        <text class="editor-label">登录身份</text>
+        <text class="editor-value">{{editor.selected}}</text>
+        <view class="editor-actions">
+          <button class="editor-secondary" data-token="{{editor.token}}" data-action="pick" bindtap="editAction">选择身份</button>
+          <button class="editor-secondary" data-token="{{editor.token}}" data-action="unlink" bindtap="editAction">取消关联</button>
+        </view>
+      </block>
+      <block wx:else>
+        <text class="editor-label">用户名</text>
+        <input class="editor-input" maxlength="256" value="{{editor.form.username}}" placeholder="最多 64 个字符，不含空格" data-token="{{editor.token}}" data-field="username" bindinput="editValue" />
+        <text class="editor-label">认证方式</text>
+        <view class="editor-actions">
+          <button class="editor-secondary {{editor.form.kind === 'private_key' ? 'editor-picked' : ''}}" data-token="{{editor.token}}" data-action="private_key" bindtap="editAction">SSH 密钥</button>
+          <button class="editor-secondary {{editor.form.kind === 'password' ? 'editor-picked' : ''}}" data-token="{{editor.token}}" data-action="password" bindtap="editAction">密码</button>
+        </view>
+      </block>
+    </view>
+    <view wx:else class="editor-sheet">
+      <text class="editor-title">{{editor.stage === 'saved' ? '已核对记录' : '核对本次修改'}}</text>
+      <view class="editor-field" wx:for="{{editor.fields}}" wx:key="label">
+        <text class="editor-caption">{{item.label}}</text>
+        <text class="editor-value">{{item.text}}</text>
+      </view>
+    </view>
+    <text wx:if="{{editor.note}}" class="editor-note">{{editor.note}}</text>
+    <button wx:if="{{editor.stage === 'draft'}}" class="editor-primary" data-token="{{editor.token}}" data-action="preview" bindtap="editAction">核对修改</button>
+    <block wx:elif="{{editor.stage === 'review'}}">
+      <button class="editor-primary" data-token="{{editor.token}}" data-action="save" bindtap="editAction">确认保存</button>
+      <button class="editor-secondary" data-token="{{editor.token}}" data-action="revise" bindtap="editAction">继续编辑</button>
+    </block>
+    <button wx:elif="{{editor.stage === 'uncertain'}}" class="editor-primary" data-token="{{editor.token}}" data-action="check" bindtap="editAction">核对保存结果</button>
+    <button wx:elif="{{editor.stage === 'conflict' || editor.stage === 'saved'}}" class="editor-primary" data-token="{{editor.token}}" data-action="back" bindtap="editAction">返回设备并刷新</button>
+  </block>
+</template>

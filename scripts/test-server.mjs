@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import api from '../dist/core/server.js'
 import { origin, verify, loopback, createPage } from './loopback.mjs'
-import { exerciseEdits } from './test-edits.mjs'
+import { exerciseEdits, exercisePageEdits } from './test-edits.mjs'
 const path = process.argv[2]
 verify(path, 'Supply a local DN7 Server executable')
 const work = await mkdtemp(join(tmpdir(), 'dn7-mini-test-'))
@@ -150,6 +150,7 @@ try {
   page.onHide()
   verify(page.data.rows.length === 0 && page.data.query === '', 'background cleanup')
   await exerciseEdits(owner, second, catalog.devices[0], identity)
+  await exercisePageEdits(owner, second)
   verify((await owner.logout()).status === 204, 'logout failed')
   let refused = false
   try {

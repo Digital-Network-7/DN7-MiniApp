@@ -1,0 +1,47 @@
+.editor-sheet {
+  padding: 26rpx 28rpx 30rpx;
+  border-radius: 28rpx;
+  border: 2rpx solid #e7ebf4;
+  background: #fff;
+}
+.editor-source, .editor-caption, .editor-label, .editor-title, .editor-value, .editor-note {
+  display: block;
+  word-break: break-all;
+  line-height: 1.55;
+}
+.editor-source { font-weight: 600; }
+.editor-caption, .editor-note { margin: 14rpx 0 22rpx; font-size: 25rpx; color: #526482; }
+.editor-note { padding: 16rpx 22rpx; border-radius: 16rpx; background: #edf1ff; color: #253b84; }
+.editor-title { font-weight: 650; font-size: 31rpx; }
+.editor-label { font-size: 25rpx; color: #526482; margin: 24rpx 0 8rpx; }
+.editor-label:first-child { margin-top: 0; }
+.editor-input {
+  background: #f6f8fc;
+  border-radius: 16rpx;
+  min-height: 84rpx;
+  font: inherit;
+  padding: 0 20rpx;
+  width: 100%;
+}
+.editor-tags { box-sizing: border-box; height: 160rpx; padding: 18rpx 20rpx; line-height: 1.45; }
+.editor-field { margin-top: 20rpx; }
+.editor-field .editor-caption { margin: 0 0 4rpx; }
+.editor-value { white-space: pre-wrap; }
+.editor-primary, .editor-secondary {
+  padding: 24rpx 20rpx;
+  border-radius: 20rpx;
+  margin-top: 24rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  text-align: center;
+}
+.editor-primary, .editor-secondary.editor-picked { color: white; background: #1530ea; }
+.editor-secondary { flex: 1; background: #e8ecff; color: #1530ea; }
+.editor-caution { color: #a3362e; background: #fff2f0; }
+.editor-choice, .editor-actions { display: flex; align-items: center; }
+.editor-choice { text-align: left; padding: 26rpx; border-bottom: 2rpx solid #eef1f7; }
+.editor-choice:last-child { border-bottom: 0; }
+.editor-actions .editor-secondary + .editor-secondary { margin-left: 18rpx; }
+.editor-link { color: #1530ea; font-size: 25rpx; font-weight: 600; }
+.editor-name { flex: 1; min-width: 0; margin-right: 20rpx; }
+.host-edit { color: #1530ea; font-size: 24rpx; padding: 10rpx 0; text-align: left; }

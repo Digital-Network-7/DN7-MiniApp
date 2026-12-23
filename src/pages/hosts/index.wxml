@@ -1,3 +1,4 @@
+<import src="./editor.wxml" />
 <view wx:if="{{!terminal}}" class="shell">
   <view class="top">
     <image class="logo" src="/assets/dn7.png" mode="aspectFit"></image>
@@ -5,12 +6,16 @@
       <text class="brand">DN7</text>
       <text class="subtitle">第七网络</text>
     </view>
-    <button wx:if="{{stage === 'ready' ? personal === 'closed' : false}}" class="profile" bindtap="personal">个人方案</button>
+    <button wx:if="{{editor}}" class="refresh" disabled="{{editor.discard || editor.stage === 'saving'}}" data-token="{{editor.token}}" data-action="back" bindtap="editAction">{{editor.mode === 'pick' ? '返回草稿' : '返回设备'}}</button>
+    <button wx:elif="{{stage === 'ready' ? personal === 'closed' : false}}" class="profile" bindtap="personal">个人方案</button>
     <button wx:if="{{personal !== 'closed'}}" class="refresh" bindtap="closePlan">返回设备</button>
-    <button wx:elif="{{stage !== 'offline'}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
-    <text wx:else class="offline">离线开发版</text>
+    <button wx:elif="{{stage !== 'offline' ? !editor : false}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
+    <text wx:elif="{{stage === 'offline'}}" class="offline">离线开发版</text>
   </view>
-  <block wx:if="{{personal !== 'closed'}}">
+  <block wx:if="{{editor}}">
+    <template is="editor" data="{{editor: editor}}" />
+  </block>
+  <block wx:elif="{{personal !== 'closed'}}">
     <view class="section">
       <text class="title">个人方案</text>
       <button wx:if="{{personal !== 'loading'}}" class="plan-refresh" bindtap="personal">刷新</button>
@@ -67,6 +72,7 @@
       <view class="filters">
         <button class="chip {{filter === 'favorite' ? 'chosen' : ''}}" bindtap="favorites">收藏</button>
         <button class="chip {{filter === 'recent' ? 'chosen' : ''}}" bindtap="recent">最近连接</button>
+        <button class="chip" bindtap="identities">身份</button>
         <text class="hint">{{matches}} 台设备</text>
       </view>
       <text wx:if="{{agentSnapshot}}" class="snapshot">Agent 状态为上次刷新结果，仅供查看。</text>
@@ -77,6 +83,7 @@
             <text class="name">{{item.name}}</text>
             <text class="detail">{{item.detail}}</text>
             <text wx:if="{{item.kind === 'ssh' ? !item.available : false}}" class="unavailable">暂未获得连接许可</text>
+            <button wx:if="{{item.kind === 'ssh'}}" class="host-edit" data-id="{{item.id}}" bindtap="editHost" aria-label="编辑主机 {{item.name}}">编辑主机</button>
           </view>
           <button class="pin {{item.favorite ? 'pinned' : ''}}" data-id="{{item.id}}" bindtap="favorite" aria-label="{{item.favorite ? '取消收藏' : '收藏设备'}}">{{item.favorite ? '★' : '☆'}}</button>
           <button wx:if="{{item.available}}" class="connect" data-id="{{item.id}}" bindtap="open">连接</button>

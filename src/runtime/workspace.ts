@@ -5,6 +5,7 @@ import { present, type PlanView } from '../core/membership'
 import { Screen, type Viewport } from '../core/screen'
 import { Server } from '../core/server'
 import { Terminal, type Clock, type Phase } from '../core/terminal'
+import { Editor, type EditorView } from './editor'
 import type { Services } from './native'
 import { SnippetPanel, type SnippetView } from './snippets'
 
@@ -16,6 +17,7 @@ export interface View {
   personal: 'closed' | 'loading' | 'ready' | 'failed' | 'stale'
   plan: PlanView | null
   snippets: SnippetView | null
+  editor: EditorView | null
   agentSnapshot: boolean
   rows: Row[]
   total: number
@@ -57,6 +59,7 @@ export function initial(): View {
     stage: 'offline',
     personal: 'closed',
     plan: null,
+    editor: null,
     agentSnapshot: false,
     rows: [],
     query: '',
@@ -125,6 +128,7 @@ export class Workspace {
   private shown = false
   private active: Terminal | undefined
   private panel: SnippetPanel | undefined
+  private editing: Editor | undefined
   private selectionNonce = 0
   private query = ''
   private filter: Filter = 'all'
@@ -148,7 +152,7 @@ export class Workspace {
     await this.refresh()
   }
   async refresh() {
-    if (!this.shown || this.active) return
+    if (!this.shown || this.active || this.editing) return
     if (!this.server) {
       this.update(initial())
       return
@@ -185,7 +189,7 @@ export class Workspace {
     this.update({ personal: 'closed', plan: null })
   }
   async personal() {
-    if (!this.shown || !this.owner || this.active || !this.server) return
+    if (!this.shown || !this.owner || this.active || this.editing || !this.server) return
     this.cancelPlan()
     this.planVisible = true
     const request = this.planVersion
@@ -220,6 +224,48 @@ export class Workspace {
     }
   }
 
+  get editor() {
+    return this.editing
+  }
+  edit(id?: string) {
+    if (!this.shown || !this.owner || this.active || this.planVisible || this.editing || !this.server)
+      return
+    if (id !== undefined) {
+      const offset = (this.page - 1) * PAGE
+      const rows = this.library.list(this.query, this.filter).slice(offset, offset + PAGE)
+      if (!rows.some((item) => item.kind === 'ssh' && item.id === id)) return
+    }
+    const account = this.owner,
+      query = this.query,
+      filter = this.filter,
+      page = this.page
+    try {
+      const editor: Editor = new Editor({
+        inventory: this.server.inventory(),
+        nonce: () => String(++this.selectionNonce),
+        draw: (editor) => this.update({ editor }),
+        expired: () => this.expire(),
+        exit: async () => {
+          if (this.editing !== editor) return
+          this.editing = undefined
+          editor.close()
+          const next = this.version + 1
+          await this.refresh()
+          if (this.version !== next || this.owner !== account || this.editing || this.active) return
+          this.query = query
+          this.filter = filter
+          this.page = page
+          this.publish()
+        },
+      })
+      this.editing = editor
+      editor.start(id)
+    } catch {
+      this.clear()
+      this.update({ ...initial(), stage: 'failed' })
+    }
+  }
+
   private expire() {
     if (!this.shown) return
     this.clear()
@@ -239,6 +285,8 @@ export class Workspace {
   private clear() {
     this.version++
     this.cancelPlan()
+    this.editing?.close()
+    this.editing = undefined
     this.stop()
     this.services?.release()
     this.server?.clear()
@@ -252,7 +300,7 @@ export class Workspace {
     if (!unload) this.update(initial())
   }
   private publish() {
-    if (!this.owner || this.active) return
+    if (!this.owner || this.active || this.editing) return
     const rows = this.library.list(this.query, this.filter)
     const pages = Math.max(1, Math.ceil(rows.length / PAGE))
     this.page = Math.min(pages, Math.max(1, this.page))
@@ -288,7 +336,15 @@ export class Workspace {
   }
   open(id: string) {
     const services = this.services
-    if (!this.shown || !this.owner || this.active || this.planVisible || !services || !this.server)
+    if (
+      !this.shown ||
+      !this.owner ||
+      this.active ||
+      this.planVisible ||
+      this.editing ||
+      !services ||
+      !this.server
+    )
       return
     const host = this.library.list().find((row) => row.id === id && row.available)
     if (!host) return

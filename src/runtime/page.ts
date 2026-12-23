@@ -7,7 +7,9 @@ interface Surface {
   setData: Update
 }
 interface Tap {
-  currentTarget: { dataset: { id?: string; key?: string } }
+  currentTarget: {
+    dataset: { id?: string; key?: string; token?: string; action?: string; field?: string }
+  }
 }
 interface Input {
   detail: { value: string }
@@ -76,6 +78,20 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock) 
     },
     previous(this: Surface) {
       pages.get(this)?.move(-1)
+    },
+    editHost(this: Surface, event: Tap) {
+      pages.get(this)?.edit(event.currentTarget.dataset.id ?? '')
+    },
+    identities(this: Surface) {
+      pages.get(this)?.edit()
+    },
+    editAction(this: Surface, event: Tap) {
+      const { token, action, id } = event.currentTarget.dataset
+      return pages.get(this)?.editor?.act(token ?? '', action ?? '', id ?? '')
+    },
+    editValue(this: Surface, event: Tap & Input) {
+      const { token, field } = event.currentTarget.dataset
+      pages.get(this)?.editor?.input(token ?? '', field ?? '', event.detail.value)
     },
     favorite(this: Surface, event: Tap) {
       pages.get(this)?.favorite(event.currentTarget.dataset.id ?? '')

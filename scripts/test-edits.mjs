@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import api from '../dist/core/server.js'
-import { verify } from './loopback.mjs'
+import { verify, createPage } from './loopback.mjs'
 
 async function edit(transport) {
   const client = new api.Server(
@@ -93,4 +93,60 @@ export async function exerciseEdits(owner, other, host, identity) {
     loaded.devices.find((d) => d.id === host.id)?.host === '::ffff:192.0.2.1',
     'canonical address',
   )
+}
+export async function exercisePageEdits(owner, other) {
+  let active = owner.transport,
+    missing = true,
+    puts = 0
+  const page = createPage(async (request, signal) => {
+    const response = await active(request, signal)
+    if (request.method === 'PUT') {
+      puts++
+      if (missing && response.status === 200) {
+        missing = false
+        throw Error('test response discarded')
+      }
+    }
+    return response
+  })
+  page.onLoad()
+  await page.onShow()
+  const view = () => page.data.editor
+  const action = (action, id) =>
+    page.editAction({ currentTarget: { dataset: { token: view().token, action, id } } })
+  const change = (field, value) =>
+    page.editValue({ currentTarget: { dataset: { token: view().token, field } }, detail: { value } })
+  const editFirst = () => page.editHost({ currentTarget: { dataset: { id: page.data.rows[0].id } } })
+  editFirst()
+  change('name', 'Temporary device')
+  await action('preview')
+  await action('save')
+  verify(view().stage === 'uncertain' && puts === 1, 'mobile lost response')
+  await action('check')
+  verify(view().stage === 'saved' && puts === 1, 'mobile GET-only verification')
+  await action('back')
+  verify(page.data.rows[0].name === 'Temporary device', 'mobile host refresh')
+  page.identities()
+  await action('choose', view().choices[0].key)
+  change('username', 'revised')
+  await action('preview')
+  const [original] = (await owner.client.load()).identities
+  const newer = { ...fields(original), name: 'Changed elsewhere' }
+  const updated = await owner.replace('identities', original.id, original.version, newer)
+  verify(updated.status === 200, 'concurrent mobile edit')
+  await action('save')
+  verify(view().stage === 'conflict' && view().form.username === 'revised', 'mobile retained draft')
+  await action('back')
+  await action('discard')
+  verify(!view() && puts === 2, 'mobile conflict cleanup')
+  editFirst()
+  change('name', 'Unsaved metadata')
+  await action('preview')
+  active = other.transport
+  await action('save')
+  verify(
+    puts === 2 && page.data.stage === 'expired' && !view() && !page.data.rows.length,
+    'mobile editor rotation',
+  )
+  page.onUnload()
 }
