@@ -1,0 +1,4 @@
+{
+  "origin": "https://app.example.invalid",
+  "relays": ["wss://relay.example.invalid/ws/v1/terminal"]
+}

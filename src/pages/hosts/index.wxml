@@ -1,0 +1,101 @@
+<view wx:if="{{!terminal}}" class="shell">
+  <view class="top">
+    <image class="logo" src="/assets/dn7.png" mode="aspectFit"></image>
+    <view class="heading">
+      <text class="brand">DN7</text>
+      <text class="subtitle">第七网络</text>
+    </view>
+    <button wx:if="{{stage !== 'offline'}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
+    <text wx:else class="offline">离线开发版</text>
+  </view>
+  <view class="section">
+    <text class="title">我的设备</text>
+    <text wx:if="{{stage === 'ready'}}" class="total">{{total}}</text>
+  </view>
+  <block wx:if="{{stage === 'ready'}}">
+    <view class="search">
+      <view class="glass"></view>
+      <input class="query" maxlength="80" value="{{query}}" placeholder="搜索设备名、主机、分组或标签" bindinput="search" />
+      <button wx:if="{{query}}" class="clear" bindtap="clearSearch" aria-label="清空搜索">×</button>
+    </view>
+    <view class="filters">
+      <button class="chip {{filter === 'favorite' ? 'chosen' : ''}}" bindtap="favorites">收藏</button>
+      <button class="chip {{filter === 'recent' ? 'chosen' : ''}}" bindtap="recent">最近连接</button>
+      <text class="hint">{{matches}} 台设备</text>
+    </view>
+    <view wx:if="{{rows.length}}" class="list">
+      <view class="host" wx:for="{{rows}}" wx:key="id">
+        <view class="symbol {{item.kind === 'agent' ? 'observed' : ''}}">{{item.kind === 'agent' ? 'A' : '›_'}}</view>
+        <view class="identity">
+          <text class="name">{{item.name}}</text>
+          <text class="detail">{{item.detail}}</text>
+          <text wx:if="{{item.kind === 'ssh' ? !item.available : false}}" class="unavailable">暂未获得连接许可</text>
+        </view>
+        <button class="pin {{item.favorite ? 'pinned' : ''}}" data-id="{{item.id}}" bindtap="favorite" aria-label="{{item.favorite ? '取消收藏' : '收藏设备'}}">{{item.favorite ? '★' : '☆'}}</button>
+        <button wx:if="{{item.available}}" class="connect" data-id="{{item.id}}" bindtap="open">连接</button>
+      </view>
+    </view>
+    <view wx:else class="empty">
+      <text class="empty-title">{{total ? '没有匹配的设备' : '还没有设备'}}</text>
+      <text class="description">{{total ? '试试其他关键词，或取消上方筛选。' : '请先在网页端添加设备，然后刷新列表。'}}</text>
+    </view>
+    <view wx:if="{{pages > 1}}" class="pager">
+      <button disabled="{{page === 1}}" bindtap="previous">上一页</button>
+      <text>{{page}} / {{pages}}</text>
+      <button disabled="{{page === pages}}" bindtap="next">下一页</button>
+    </view>
+  </block>
+  <view wx:else class="empty">
+    <block wx:if="{{stage === 'offline'}}">
+      <view class="illustration"><text>›_</text></view>
+      <text class="empty-title">尚未接入账户服务</text>
+      <text class="description">当前构建未启用网络。接入经过验证的账户后，才能查看自己的设备和连接权限。</text>
+    </block>
+    <block wx:elif="{{stage === 'loading'}}">
+      <text class="empty-title">正在同步设备</text>
+      <text class="description">正在核对账户与连接许可。</text>
+    </block>
+    <block wx:elif="{{stage === 'expired'}}">
+      <text class="empty-title">请重新验证账户</text>
+      <text class="description">登录状态已失效。请在可信账户入口重新验证后刷新。</text>
+    </block>
+    <block wx:else>
+      <text class="empty-title">暂时无法同步</text>
+      <text class="description">未能读取完整设备列表，请检查网络后刷新。</text>
+    </block>
+  </view>
+  <text class="development">开发预览 · 尚未经过微信真机验证</text>
+</view>
+
+<view wx:else class="session">
+  <view class="terminal-head">
+    <button class="leave" bindtap="back" aria-label="关闭连接并返回">‹ 返回</button>
+    <text class="session-name">{{name}}</text>
+    <text class="dimensions">42 × 22</text>
+  </view>
+  <view class="connection"><view class="dot {{input ? 'live' : ''}}"></view><text>{{status}}</text></view>
+  <view class="terminal-frame">
+    <view class="viewport">
+      <text class="output" space="nbsp">{{display.text}}</text>
+      <view wx:if="{{input ? display.cursor : false}}" class="cursor" style="left: {{display.column * 15}}rpx; top: {{display.row * 31}}rpx;"></view>
+    </view>
+  </view>
+  <view class="shortcuts">
+    <button disabled="{{!input}}" data-key="esc" bindtap="key">Esc</button>
+    <button disabled="{{!input}}" class="{{ctrl ? 'armed' : ''}}" data-key="ctrl" bindtap="key">Ctrl</button>
+    <button disabled="{{!input}}" data-key="tab" bindtap="key">Tab</button>
+    <button disabled="{{!input}}" data-key="interrupt" bindtap="key">Ctrl+C</button>
+    <button disabled="{{!input}}" data-key="eof" bindtap="key">Ctrl+D</button>
+    <button disabled="{{!input}}" data-key="left" bindtap="key" aria-label="向左">←</button>
+    <button disabled="{{!input}}" data-key="up" bindtap="key" aria-label="向上">↑</button>
+    <button disabled="{{!input}}" data-key="down" bindtap="key" aria-label="向下">↓</button>
+    <button disabled="{{!input}}" data-key="right" bindtap="key" aria-label="向右">→</button>
+    <button disabled="{{!input}}" data-key="backspace" bindtap="key" aria-label="退格">⌫</button>
+  </view>
+  <view class="compose">
+    <input class="entry" type="text" value="{{draft}}" disabled="{{!input}}" password="{{masked}}" maxlength="4096" confirm-type="send" bindinput="type" bindconfirm="submit" placeholder="{{ctrl ? '输入 Ctrl 组合键字母' : '输入内容'}}" />
+    <button disabled="{{!input}}" class="mask" bindtap="toggleMask">{{masked ? '显示' : '隐藏'}}</button>
+    <button disabled="{{!input}}" class="send" bindtap="submit">{{ctrl ? '组合键' : '发送 ↵'}}</button>
+  </view>
+  <text class="footnote">{{feedback || '返回或切到后台会结束连接。不会自动重放输入。'}}</text>
+</view>

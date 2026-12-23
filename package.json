@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build.mjs",
+    "build:configured": "tsc -p tsconfig.json && node scripts/build.mjs --configured",
     "check": "tsc -p tsconfig.json --noEmit && prettier --check .",
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:server": "npm run build && node scripts/test-server.mjs",

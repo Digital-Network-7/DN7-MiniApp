@@ -1,0 +1,96 @@
+import { native, type Host } from './native'
+import { initial, Workspace, type Update } from './workspace'
+import type { Settings } from './settings'
+import type { Clock } from '../core/terminal'
+
+interface Surface {
+  setData: Update
+}
+interface Tap {
+  currentTarget: { dataset: { id?: string; key?: string } }
+}
+interface Input {
+  detail: { value: string }
+}
+
+const visible = new Set<Workspace>()
+export function background() {
+  for (const workspace of visible) workspace.hide()
+  visible.clear()
+}
+
+export function createPage(host: Host, settings: Settings | null, clock: Clock) {
+  const pages = new WeakMap<Surface, Workspace>()
+  return {
+    data: initial(),
+    onLoad(this: Surface) {
+      const services = settings ? native(host, settings, clock) : undefined
+      pages.set(this, new Workspace(services, clock, (patch, done) => this.setData(patch, done)))
+    },
+    onShow(this: Surface) {
+      const workspace = pages.get(this)
+      if (workspace) {
+        visible.add(workspace)
+        return workspace.show()
+      }
+      return undefined
+    },
+    onHide(this: Surface) {
+      const workspace = pages.get(this)
+      if (workspace) {
+        visible.delete(workspace)
+        workspace.hide()
+      }
+    },
+    onUnload(this: Surface) {
+      const workspace = pages.get(this)
+      if (workspace) {
+        visible.delete(workspace)
+        workspace.hide(true)
+      }
+      pages.delete(this)
+    },
+    refresh(this: Surface) {
+      void pages.get(this)?.refresh()
+    },
+    search(this: Surface, input: Input) {
+      pages.get(this)?.search(input.detail.value)
+    },
+    clearSearch(this: Surface) {
+      pages.get(this)?.search('')
+    },
+    favorites(this: Surface) {
+      pages.get(this)?.toggle('favorite')
+    },
+    recent(this: Surface) {
+      pages.get(this)?.toggle('recent')
+    },
+    next(this: Surface) {
+      pages.get(this)?.move(1)
+    },
+    previous(this: Surface) {
+      pages.get(this)?.move(-1)
+    },
+    favorite(this: Surface, event: Tap) {
+      pages.get(this)?.favorite(event.currentTarget.dataset.id ?? '')
+    },
+    open(this: Surface, event: Tap) {
+      pages.get(this)?.open(event.currentTarget.dataset.id ?? '')
+    },
+    back(this: Surface) {
+      pages.get(this)?.back()
+    },
+    type(this: Surface, input: Input) {
+      pages.get(this)?.draft(input.detail.value)
+    },
+    key(this: Surface, event: Tap) {
+      pages.get(this)?.key(event.currentTarget.dataset.key ?? '')
+    },
+    toggleMask(this: Surface) {
+      pages.get(this)?.toggleMask()
+    },
+    submit(this: Surface) {
+      pages.get(this)?.submit()
+    },
+  }
+}

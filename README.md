@@ -10,6 +10,14 @@ DN7 Mini App is the phone client for DN7. It shares saved hosts, identity refere
 
 > **Offline development. WeChat has not been exercised.** Current tests run in Node and an isolated DN7 Server process. There is no verified platform login, real-device terminal or published Mini Program.
 
+## Mobile workspace
+
+The [native page](src/pages/hosts/index.wxml) opens on **My devices**. Search by name, host, group or tag. Each page shows up to 18 devices. Authorized SSH hosts have a connect button. Agent entries show health only. The [icon](src/assets/dn7.png) comes from [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png).
+
+The [terminal](src/runtime/workspace.ts) opens at 42 columns by 22 rows. Input is masked by default. Send submits one line plus Return. Ctrl, arrow keys, Tab, Escape and Backspace send explicit key sequences. The input rejects pasted control bytes and multiple lines. Returning to the device list, hiding the page or backgrounding the app closes the terminal. Hiding also clears the device list, search, favorites, recents, draft and displayed output.
+
+The [text viewport](src/core/screen.ts) handles split UTF-8, basic wide and combining characters, cursor movement, erase, scrolling and the alternate buffer. It discards escape strings and never acts on links or clipboard instructions. It currently omits color, selection, scrollback and general full-screen application support.
+
 ## Implemented client logic
 
 - [Inventory](src/core/assets.ts) reads account-scoped hosts, linked identities and optional Agent observations. Groups, search, favorites and the 12 most recently connected hosts stay in memory. An Agent observation confers no permission to open a terminal.
@@ -29,9 +37,17 @@ npm test
 
 The [contract tests](tests/wire.test.mjs) run the original language-neutral Core examples and negative cases for the mobile client directions. Refresh the [fixtures](tests/fixtures/terminal-v1.json) with `npm run sync:core -- ../DN7-Core`. The script checks the precise terminal release candidate commit before reading any samples.
 
+## Native bundle
+
+`npm run build` writes the native sources to `dist/` in disconnected mode. This remains the default even if a local configuration exists. [Page tests](tests/page.test.mjs) use injected render and transport callbacks. They verify completion-based flow control, shutdown, stale callbacks, revocation and account isolation without opening a platform runtime.
+
+For an isolated integration build only, put reviewed **public endpoints** in an ignored `config.local.json` following [the example](config.example.json), then run `npm run build:configured`. The [validator](scripts/destinations.mjs) accepts a single HTTPS origin and up to 16 exact WSS destinations on separate hosts. Keep all passwords, tokens, cookies and keys out of this file and the bundle. A configured build does not establish a login.
+
+The [adapter](src/runtime/native.ts) expects an authenticated account transport, secure randomness and socket callbacks supplied by the host. The account handoff, session isolation, origin checks, redirect behavior, TLS policy and actual platform capabilities still require verification before enabling a real account. No browser session is copied to the phone.
+
 ## Local Server check
 
-With an Agent-aware DN7 Server executable, run the [integration test](scripts/test-server.mjs). It creates its own temporary database and loopback process. Two disposable accounts exercise 101 devices, paging, linked identities, account isolation and logout. No Relay or live machine is contacted.
+With an Agent-aware DN7 Server executable, run the [integration test](scripts/test-server.mjs). It creates its own temporary database and loopback process. A Node port connects the page controller to two disposable accounts and exercises 101 devices, two API pages, six mobile pages, linked identities, search, favorites, background cleanup, account isolation and logout. This check contacts no Relay or live machine.
 
 ```sh
 npm run test:server -- ../DN7-Server/target/debug/dn7-server
@@ -39,7 +55,7 @@ npm run test:server -- ../DN7-Server/target/debug/dn7-server
 
 ## Remaining scope
 
-A phone interface, platform transport and secure account handoff need separate integration and real-device validation. Saved commands, full terminal emulation and authorized SFTP browsing and editing remain planned.
+The page and transport still need a verified platform sign-in and real-device acceptance. Saved commands, full terminal emulation and authorized SFTP browsing and editing remain planned.
 
 ## Related projects
 

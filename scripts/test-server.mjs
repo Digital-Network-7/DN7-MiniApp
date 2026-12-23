@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import api from '../dist/core/server.js'
+import runtime from '../dist/runtime/page.js'
+import timers from '../dist/runtime/timers.js'
 
 const origin = 'http://localhost:5173'
 function verify(ok, label) {
@@ -46,18 +48,27 @@ try {
     verify(session.status === 201, 'temporary test account creation failed')
     const { user, csrf_token } = await session.json()
     const cookie = session.headers.get('set-cookie').split(';')[0]
-    const transport = async (request) => {
+    const transport = async (request, signal) => {
       const response = await fetch(base + request.path, {
         method: request.method,
         headers: { ...request.headers, Origin: origin, Cookie: cookie },
         redirect: 'error',
-        signal: AbortSignal.timeout(6000),
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(6000)])
+          : AbortSignal.timeout(6000),
         body: request.body,
       })
-      return { status: response.status, body: await response.text() }
+      const data = await response.arrayBuffer()
+      return {
+        status: response.status,
+        body: Buffer.from(data).toString('utf8'),
+        data,
+        type: response.headers.get('content-type'),
+      }
     }
     return {
       user,
+      transport,
       client: new api.Server(
         transport,
         () => false,
@@ -117,6 +128,52 @@ try {
     excluded.devices.length === 0 && excluded.identities.length === 0,
     'other account saw assets',
   )
+  // This Node-only adapter keeps each test account's cookie inside its own
+  // loopback HTTP closure. The native page receives only public metadata.
+  let accountTransport = owner.transport
+  const settings = { origin: 'https://loopback-fixture.example.invalid', relays: [] }
+  const host = {
+    request(options) {
+      const abort = new AbortController()
+      verify(options.url.startsWith(settings.origin + '/api/v1/'), 'unexpected request origin')
+      const path = options.url.slice(settings.origin.length)
+      void accountTransport(
+        { path, method: options.method, headers: options.header, body: options.data },
+        abort.signal,
+      ).then(
+        (response) =>
+          options.success({
+            statusCode: response.status,
+            data: response.data,
+            header: { 'Content-Type': response.type },
+          }),
+        options.fail,
+      )
+      return { abort: () => abort.abort() }
+    },
+  }
+  const page = {
+    ...runtime.createPage(host, settings, timers.clock),
+    setData(patch, done) {
+      Object.assign(this.data, patch)
+      done?.()
+    },
+  }
+  page.onLoad()
+  await page.onShow()
+  verify(
+    page.data.stage === 'ready' && page.data.total === 101 && page.data.pages === 6,
+    'mobile paging',
+  )
+  page.search({ detail: { value: '临时设备 100' } })
+  verify(
+    page.data.matches === 1 && page.data.rows[0].available === false,
+    'mobile search or permission',
+  )
+  page.favorite({ currentTarget: { dataset: { id: page.data.rows[0].id } } })
+  verify(page.data.rows[0].favorite, 'mobile favorite')
+  page.onHide()
+  verify(page.data.rows.length === 0 && page.data.query === '', 'background cleanup')
   verify((await owner.logout()).status === 204, 'logout failed')
   let refused = false
   try {
@@ -125,8 +182,18 @@ try {
     refused = error.problem === 'wrong-session'
   }
   verify(refused, 'logout did not invalidate previous account')
+  await page.onShow()
+  verify(page.data.stage === 'expired' && page.data.rows.length === 0, 'mobile logout invalidation')
+  page.onHide()
+  accountTransport = second.transport
+  await page.onShow()
+  verify(
+    page.data.stage === 'ready' && page.data.total === 0 && page.data.rows.length === 0,
+    'mobile account isolation',
+  )
+  page.onUnload()
   console.log(
-    'Real DN7 Server passed. Two temporary accounts, 101 devices, two pages, account isolation and logout.',
+    'Real DN7 Server passed. Two temporary accounts, 101 devices, two API pages, six mobile pages, search, favorites, background cleanup, account isolation and logout.',
   )
 } finally {
   if (processHandle?.pid && processHandle.exitCode === null && processHandle.signalCode === null) {

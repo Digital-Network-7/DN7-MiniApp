@@ -1,0 +1,9 @@
+{
+  "pages": ["pages/hosts/index"],
+  "window": {
+    "navigationBarTitleText": "DN7 · 第七网络",
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#f7f8fb",
+    "backgroundColor": "#f7f8fb"
+  }
+}

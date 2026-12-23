@@ -10,6 +10,14 @@ DN7 Mini App 是第七网络的手机端小程序，与已登录的 Server 账�
 
 > **离线开发阶段，尚未经过微信验证。** 当前测试在 Node 与独立的本地 DN7 Server 进程中运行。平台登录与真机终端尚未验收，小程序未发布。
 
+## 手机工作区
+
+[原生页面](src/pages/hosts/index.wxml)默认打开「我的设备」，可以按名称、主机、分组或标签搜索，每页最多 18 台设备。已获授权的 SSH 主机显示连接按钮，Agent 仅展示运行状态。[图标](src/assets/dn7.png)来自 [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png)。
+
+[终端](src/runtime/workspace.ts)使用 42 列、22 行视口。输入内容默认隐藏，提交时发送单行文本和回车。Ctrl、方向键、Tab、Esc 和退格键经独立快捷键发送，拒绝粘贴控制字符和多行文本。返回列表、隐藏页面或切入后台都会结束连接。隐藏后还会清空设备、搜索、收藏、最近连接、草稿和屏幕输出。
+
+[文本视口](src/core/screen.ts)支持跨帧 UTF-8、基本宽字符和组合字符、光标移动、擦除、滚动及备用缓冲区。转义字符串会被丢弃，终端输出无权打开链接或操作剪贴板。颜色、选择、历史回滚和完整全屏应用支持仍在计划中。
+
 ## 已实现的客户端逻辑
 
 - [资产列表](src/core/assets.ts)读取账户所属主机、关联身份和可选 Agent 指标。分组、搜索、收藏和最近成功连接的 12 台设备仅在内存中保留。Agent 在线状态不授予终端权限。
@@ -29,9 +37,17 @@ npm test
 
 [契约测试](tests/wire.test.mjs)直接使用 Core 中客户端方向的原始样例及反例。使用 `npm run sync:core -- ../DN7-Core` 刷新[测试样例](tests/fixtures/terminal-v1.json)。脚本先核对终端候选版本的精确提交，再读取文件。
 
+## 原生构建
+
+`npm run build` 将原生应用代码生成到 `dist/`。即使存在本地配置，默认构建依旧关闭网络。[页面测试](tests/page.test.mjs)通过注入渲染与传输回调，离线验证渲染完成后的流量回执、关闭、过期回调、撤销和账户隔离。
+
+独立联调时才需要参照[示例](config.example.json)把已审核的**公开服务地址**写入已忽略的 `config.local.json`，运行 `npm run build:configured`。[校验器](scripts/destinations.mjs)接受一个 HTTPS 来源和最多 16 条精确的 WSS 地址，Relay 与账户服务必须使用不同主机。配置和构建产物都不能包含密码、令牌、Cookie 或密钥。配置地址不会自动登录。
+
+[适配器](src/runtime/native.ts)依赖宿主提供已认证的账户传输、安全随机数与套接字回调。接入真实账户前还需验证平台登录交接、会话隔离、来源校验、重定向处理、TLS 策略和真机能力。浏览器会话不复制到手机。
+
 ## 本机 Server 验证
 
-使用支持 Agent 设备列表的 DN7 Server 二进制运行[集成测试](scripts/test-server.mjs)。脚本在回环地址启动独立进程并创建临时数据库。两个一次性测试账户用于验证 101 台设备、分页、身份关联、账户隔离和登出。全程不连接 Relay 或真实主机。
+使用支持 Agent 设备列表的 DN7 Server 二进制运行[集成测试](scripts/test-server.mjs)。脚本在回环地址启动独立进程并创建临时数据库。通过 Node 适配器让页面控制器接入两个一次性账户，验证 101 台设备、两页 API、六页移动端列表、身份关联、搜索、收藏、后台清理、账户隔离和登出。此测试不连接 Relay 或真实主机。
 
 ```sh
 npm run test:server -- ../DN7-Server/target/debug/dn7-server
@@ -39,7 +55,7 @@ npm run test:server -- ../DN7-Server/target/debug/dn7-server
 
 ## 后续范围
 
-手机界面、平台传输与安全登录交接仍需独立联调并进行真机验证。已保存命令、完整终端模拟、授权 SFTP 浏览及编辑保留在后续计划中。
+页面与传输层仍需完成平台安全登录和真机验收。已保存命令、完整终端模拟、授权 SFTP 浏览及编辑保留在后续计划中。
 
 ## 相关项目
 
