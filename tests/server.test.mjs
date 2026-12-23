@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ids, initial, endpoint, grant } from './shared.mjs'
+import { ids, initial, grant } from './shared.mjs'
 import assets from '../dist/core/assets.js'
-import api from '../dist/core/server.js'
+import { peer, response } from './peer.mjs'
 
 import {
   user,
@@ -14,50 +14,6 @@ import {
   entitlements,
   saved,
 } from './catalog.mjs'
-function response(value, status = 200) {
-  return { status, body: JSON.stringify(value) }
-}
-function peer(custom = () => undefined) {
-  const calls = []
-  let invalidated = 0
-  const http = async (request) => {
-    calls.push(request)
-    const result = custom(request)
-    if (result !== undefined) return result
-    switch (request.path) {
-      case '/api/v1/auth/me':
-        return response(user)
-      case '/api/v1/devices':
-        return response({ items: [host], next_cursor: null })
-      case '/api/v1/identities':
-        return response({ items: [identity], next_cursor: null })
-      case '/api/v1/agent/devices':
-        return response({ enabled: true, items: [observed] })
-      case '/api/v1/agent/routes':
-        return response({ items: [standby] })
-      case '/api/v1/account/membership':
-        return response(entitlements)
-      case '/api/v1/sessions/capabilities':
-        return response({ items: [capability] })
-      case '/api/v1/sessions':
-        return response(grant, 201)
-      default:
-        if (request.method === 'DELETE') return { status: 204, body: '' }
-    }
-    throw new Error('unexpected request')
-  }
-  return {
-    client: new api.Server(
-      http,
-      (url) => url === endpoint,
-      async () => ids[8],
-      () => invalidated++,
-    ),
-    calls,
-    invalidated: () => invalidated,
-  }
-}
-
 test('current identity versions and approved endpoints gate terminal availability', async () => {
   const { client, calls } = peer()
   const catalog = await client.load()

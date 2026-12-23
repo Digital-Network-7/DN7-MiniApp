@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import api from '../dist/core/server.js'
 import { origin, verify, loopback, createPage } from './loopback.mjs'
+import { exerciseEdits } from './test-edits.mjs'
 const path = process.argv[2]
 verify(path, 'Supply a local DN7 Server executable')
 const work = await mkdtemp(join(tmpdir(), 'dn7-mini-test-'))
@@ -61,6 +62,17 @@ try {
         verify(answer.status === 201, 'test asset creation failed')
         return JSON.parse(answer.body)
       },
+      replace: (kind, id, version, fields, wrong = false) =>
+        transport({
+          path: '/api/v1/' + kind + '/' + id,
+          method: 'PUT',
+          headers: {
+            ...headers,
+            'If-Match': '"' + version + '"',
+            'X-CSRF-Token': wrong ? 'invalid' : csrf_token,
+          },
+          body: JSON.stringify(fields),
+        }),
       logout: async () =>
         transport({
           path: '/api/v1/auth/logout',
@@ -137,6 +149,7 @@ try {
   verify(page.data.rows[0].favorite, 'mobile favorite')
   page.onHide()
   verify(page.data.rows.length === 0 && page.data.query === '', 'background cleanup')
+  await exerciseEdits(owner, second, catalog.devices[0], identity)
   verify((await owner.logout()).status === 204, 'logout failed')
   let refused = false
   try {
@@ -156,7 +169,7 @@ try {
   )
   page.onUnload()
   console.log(
-    'Real DN7 Server passed. Two temporary accounts, 101 devices, two API pages, six mobile pages, personal membership, search, favorites, background cleanup, account isolation and logout.',
+    'Real DN7 Server passed. Two temporary accounts, 101 devices, two API pages, six mobile pages, personal membership, search, favorites, conditional edits, ambiguous writes, background cleanup, account isolation and logout.',
   )
 } finally {
   if (processHandle?.pid && processHandle.exitCode === null && processHandle.signalCode === null) {

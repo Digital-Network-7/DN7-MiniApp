@@ -11,6 +11,7 @@ import {
 } from './assets'
 import { length } from './binary'
 import { check, Fault } from './fault'
+import { Inventory } from './inventory'
 import { membership } from './membership'
 import { snippet, MAX_SNIPPETS, type Shelf, type Snippet } from './snippets'
 import { control, type Control } from './transfer/control'
@@ -19,7 +20,7 @@ import { parse, shape, uuid } from './json'
 import { issued, request, size, status, type Grant, type Policy, type Size } from './wire'
 
 export interface Request {
-  readonly method: 'GET' | 'POST' | 'DELETE'
+  readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE'
   readonly path: string
   readonly headers: Readonly<Record<string, string>>
   readonly body?: string
@@ -76,6 +77,7 @@ interface Scope {
   stamp: number
   session: SessionInfo
   catalog: Catalog
+  editing?: boolean
 }
 
 // The injected transport owns one authenticated account. Neither cookies nor
@@ -134,14 +136,24 @@ export class Server {
       })
     } catch (error) {
       this.current(stamp)
+      if (method === 'PUT') throw new Fault('uncertain')
       if (error instanceof Fault) throw error
       throw new TransportLoss()
     }
     this.current(stamp)
-    if (result.status === 401) {
+    if (result.status === 401 || (method === 'PUT' && result.status === 403)) {
       this.clear()
       this.invalidated()
       throw new Fault('wrong-session')
+    }
+    if (method === 'PUT') {
+      if (result.status === 400) throw new Fault('invalid')
+      if ([404, 409, 412, 428].includes(result.status)) throw new Fault('conflict')
+      check(
+        result.status === expected && typeof result.body === 'string' && result.body.length <= PAGE,
+        'uncertain',
+      )
+      return result.body
     }
     if ([403, 404, 409].includes(result.status)) throw new Fault('denied')
     if (result.status !== expected) throw new Fault('unavailable')
@@ -190,9 +202,36 @@ export class Server {
     return catalog
   }
 
+  // Rotate the local generation on entry. A cached connection capability
+  // cannot survive an edit, a failed confirmation or a lost write response.
+  inventory() {
+    const before = this.scope
+    check(before, 'wrong-session')
+    check(!before.editing, 'closed')
+    this.clear()
+    const stamp = this.stamp
+    this.scope = { ...before, stamp, editing: true }
+    return new Inventory(before.catalog, {
+      current: () => this.current(stamp),
+      verify: async () => {
+        this.current(stamp)
+        const scope = this.scope
+        check(scope?.editing, 'wrong-session')
+        await this.verifyLogin(scope)
+      },
+      read: (path) => this.call(stamp, path, 200),
+      replace: (path, revision, body) =>
+        this.call(stamp, path, 200, 'PUT', body, { 'If-Match': '"' + revision + '"' }),
+      close: () => {
+        if (this.stamp === stamp) this.clear()
+      },
+    })
+  }
+
   async membership() {
     const scope = this.scope
     check(scope, 'wrong-session')
+    check(!scope.editing, 'closed')
     const raw = await this.call(scope.stamp, '/account/membership', 200)
     const data = membership(parse(raw, 16 * 1024))
     const end = await this.verifyLogin(scope)
@@ -215,6 +254,7 @@ export class Server {
   async snippets(deviceId: string): Promise<Shelf> {
     const scope = this.scope
     check(scope, 'wrong-session')
+    check(!scope.editing, 'closed')
     const cap = resolve(scope.catalog, uuid(deviceId))
     check(cap && this.permits(cap.relay_url), 'denied')
     const device = scope.catalog.devices.find((item) => item.id === deviceId)
@@ -256,6 +296,7 @@ export class Server {
   async files(policy: FilePolicy): Promise<Control> {
     const scope = this.scope
     check(scope, 'wrong-session')
+    check(!scope.editing, 'closed')
     const base = '/transfers'
     const raw = await this.call(scope.stamp, base + '/capabilities', 200)
     const links = targets(raw, scope.catalog, policy)
@@ -289,6 +330,7 @@ export class Server {
   authority(deviceId: string): Authority {
     const scope = this.scope
     check(scope, 'wrong-session')
+    check(!scope.editing, 'closed')
     const cap = resolve(scope.catalog, uuid(deviceId))
     check(cap && this.permits(cap.relay_url), 'denied')
     const endpoint = cap.relay_url

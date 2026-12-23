@@ -1,5 +1,7 @@
 export type Problem =
   | 'invalid'
+  | 'conflict'
+  | 'unchanged'
   | 'wrong-session'
   | 'unapproved'
   | 'unavailable'
