@@ -179,3 +179,173 @@ test('unexpected protocol negotiation, malformed binary or oversized frames clos
     assert.equal(socket.closed.length, 1)
   }
 })
+test('the native boundary snapshots reviewed destinations and release closes outstanding sockets once', async () => {
+  const config = { origin: settings.origin, relays: [endpoint] }
+  const socket = fakeSocket()
+  let target,
+    lost = 0
+  const client = adapter.native(
+    {
+      request(req) {
+        target = req.url
+        req.success(reply({}))
+      },
+      connectSocket: () => socket.task,
+    },
+    config,
+    clock(),
+  )
+  const channel = client.open(endpoint)
+  channel.listen({
+    open() {},
+    message() {},
+    lost() {
+      lost++
+    },
+  })
+  config.origin = 'https://changed.invalid'
+  config.relays.push('wss://changed.invalid/ws/v1/terminal')
+  await client.http(get)
+  assert.equal(target, settings.origin + get.path)
+  assert.throws(() => client.open(config.relays[1]))
+  client.release()
+  client.release()
+  assert.equal(socket.closed.length, 1)
+  assert.equal(socket.detached.length, 4)
+  assert.equal(lost, 1)
+})
+
+test('a synchronous setup failure or an early close cannot retain listeners', () => {
+  for (const early of ['connect', 'Error', 'Close', 'Message', 'Open']) {
+    const socket = fakeSocket()
+    const installed = []
+    for (const name of ['Error', 'Close', 'Message', 'Open']) {
+      const register = socket.task['on' + name]
+      socket.task['on' + name] = (value) => {
+        installed.push(name)
+        register(value)
+        if (name === early) socket.events.Error()
+      }
+    }
+    const client = adapter.native(
+      {
+        connectSocket(req) {
+          if (early === 'connect') req.fail()
+          return socket.task
+        },
+      },
+      settings,
+      clock(),
+    )
+    const channel = client.open(endpoint)
+    let lost = 0
+    channel.listen({
+      open() {},
+      message() {},
+      lost() {
+        lost++
+      },
+    })
+    assert.equal(lost, 1, early)
+    assert.equal(socket.closed.length, 1, early)
+    assert.deepEqual(socket.detached.sort(), installed.sort(), early)
+    client.release()
+    assert.equal(socket.closed.length, 1, early)
+  }
+})
+
+test('one failed listener removal cannot prevent the rest of local cleanup', () => {
+  const socket = fakeSocket()
+  const client = adapter.native({ connectSocket: () => socket.task }, settings, clock())
+  const channel = client.open(endpoint)
+  channel.listen({ open() {}, message() {}, lost() {} })
+  socket.task.offOpen = () => {
+    throw Error('simulated host bridge failure')
+  }
+  channel.close()
+  assert.deepEqual(socket.detached.sort(), ['Close', 'Error', 'Message'])
+  assert.equal(socket.closed.length, 1)
+})
+
+test('a request released before the native handle returns still aborts that handle', async () => {
+  const time = clock()
+  const calls = []
+  const client = adapter.native(
+    {
+      request(options) {
+        client.release()
+        return {
+          abort() {
+            calls.push('abort')
+            options.fail()
+          },
+        }
+      },
+    },
+    settings,
+    time,
+  )
+  await assert.rejects(client.http(get))
+  assert.deepEqual(calls, ['abort'])
+  assert.equal(time.pending(), 0)
+})
+test('releasing one interrupted bridge still closes the next channel and ignores stale writes', async () => {
+  const sockets = [fakeSocket(), fakeSocket()]
+  let position = 0
+  const client = adapter.native({ connectSocket: () => sockets[position++].task }, settings, clock())
+  const lost = []
+  let write
+  for (const index of [0, 1]) {
+    const channel = client.open(endpoint)
+    channel.listen({
+      open() {},
+      message() {
+        assert.fail('late frame')
+      },
+      lost() {
+        lost.push(index)
+        if (index === 0) throw Error('closed view')
+      },
+    })
+    sockets[index].events.Open({})
+    if (index === 0) {
+      sockets[index].task.send = () => {}
+      write = channel.send('pending')
+      sockets[index].task.close = () => {
+        throw Error('closed host')
+      }
+    }
+  }
+  client.release()
+  client.release()
+  await assert.rejects(write, { problem: 'interrupted' })
+  for (const s of sockets) {
+    s.events.Close()
+    s.events.Message({ data: 'late' })
+    assert.equal(s.detached.length, 4)
+  }
+  assert.equal(sockets[1].closed.length, 1)
+  assert.deepEqual(lost, [0, 1])
+})
+test('a broken listener registration detaches the already installed callbacks', () => {
+  const socket = fakeSocket()
+  const client = adapter.native({ connectSocket: () => socket.task }, settings, clock())
+  const channel = client.open(endpoint)
+  socket.task.onMessage = (fn) => {
+    socket.events.Message = fn
+    throw Error('setup')
+  }
+  let count = 0
+  channel.listen({
+    open() {},
+    message() {},
+    lost() {
+      count++
+    },
+  })
+  assert.equal(count, 1)
+  assert.equal(socket.closed.length, 1)
+  assert.deepEqual(socket.detached.sort(), ['Close', 'Error', 'Message'])
+  client.release()
+  assert.equal(count, 1)
+})

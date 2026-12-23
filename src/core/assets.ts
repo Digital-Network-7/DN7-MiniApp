@@ -1,4 +1,4 @@
-import { count } from './binary'
+import { count, atMost, sum } from './binary'
 import { check } from './fault'
 import { integer, oneOf, shape, text, uuid } from './json'
 
@@ -119,20 +119,6 @@ function capability(value: unknown): Capability {
     identity_version: integer(v.identity_version, 1),
     relay_url: label(v.relay_url, 320),
   }
-}
-
-function atMost(a: string, b: string) {
-  return a.length === b.length ? a <= b : a.length < b.length
-}
-function sum(a: string, b: string) {
-  let carry = 0,
-    result = ''
-  for (let i = a.length - 1, j = b.length - 1; i >= 0 || j >= 0 || carry; i--, j--) {
-    const n = Number(a[i] ?? 0) + Number(b[j] ?? 0) + carry
-    result = String(n % 10) + result
-    carry = Math.floor(n / 10)
-  }
-  return result
 }
 
 function metrics(value: unknown): Metrics {

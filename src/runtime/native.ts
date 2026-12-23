@@ -92,16 +92,30 @@ function fresh(data: ArrayBuffer): string {
   )
 }
 
+// Host cleanup may synchronously raise an error or call us back. Mark state
+// closed first and attempt every remaining resource even after one failure.
+function dispose(action: () => void) {
+  try {
+    action()
+  } catch {
+    /* Local references and callbacks have already been invalidated. */
+  }
+}
+
 class Channel implements Connection {
   private task: Socket | undefined
   private events: Events | undefined
   private stopped = false
   private pending: (() => void) | undefined
+  private readonly detach: (() => void)[] = []
 
   constructor(
     private readonly host: Host,
     private readonly url: string,
-  ) {}
+    private readonly tasks: Set<() => void>,
+  ) {
+    this.tasks.add(this.lost)
+  }
   private opened = (res: Handshake) => {
     if (this.stopped) return
     try {
@@ -126,27 +140,53 @@ class Channel implements Connection {
     }
   }
   private lost = () => {
-    if (!this.stopped) this.events?.lost()
+    if (this.stopped) return
+    const events = this.events
+    this.close()
+    events?.lost()
+  }
+
+  private register(on: () => void, off: () => void) {
+    if (this.stopped) return
+    // Some bridges deliver an event while the listener is being installed.
+    this.detach.push(off)
+    on()
   }
 
   listen(events: Events) {
     check(!this.stopped && !this.events)
     this.events = events
-    const task = this.host.connectSocket({
-      url: this.url,
-      timeout: 10000,
-      success: () => {},
-      fail: this.lost,
-    })
-    if (this.stopped) {
-      task.close({ code: 1000 })
-      return
+    try {
+      const task = this.host.connectSocket({
+        url: this.url,
+        timeout: 10000,
+        success: () => {},
+        fail: this.lost,
+      })
+      if (this.stopped) {
+        dispose(() => task.close({ code: 1000 }))
+        return
+      }
+      this.task = task
+      this.register(
+        () => task.onError(this.lost),
+        () => task.offError?.(this.lost),
+      )
+      this.register(
+        () => task.onClose(this.lost),
+        () => task.offClose?.(this.lost),
+      )
+      this.register(
+        () => task.onMessage(this.message),
+        () => task.offMessage?.(this.message),
+      )
+      this.register(
+        () => task.onOpen(this.opened),
+        () => task.offOpen?.(this.opened),
+      )
+    } catch {
+      this.lost()
     }
-    this.task = task
-    task.onError(this.lost)
-    task.onClose(this.lost)
-    task.onMessage(this.message)
-    task.onOpen(this.opened)
   }
   send(frame: Frame): Promise<void> {
     const task = this.task
@@ -172,25 +212,21 @@ class Channel implements Connection {
   close() {
     if (this.stopped) return
     this.stopped = true
+    this.tasks.delete(this.lost)
     this.events = undefined
     this.pending?.()
     const task = this.task
     this.task = undefined
-    if (!task) return
-    try {
-      task.offOpen?.(this.opened)
-      task.offMessage?.(this.message)
-      task.offError?.(this.lost)
-      task.offClose?.(this.lost)
-    } finally {
-      task.close({ code: 1000 })
-    }
+    for (const off of this.detach.splice(0).reverse()) dispose(off)
+    if (task) dispose(() => task.close({ code: 1000 }))
   }
 }
 
 export function native(host: Host, settings: Settings, clock: Clock): Services {
   const tasks = new Set<() => void>()
-  const permits = (url: string) => settings.relays.includes(url)
+  const origin = settings.origin
+  const relays = new Set(settings.relays)
+  const permits = (url: string) => relays.has(url)
   const id: NewId = () =>
     new Promise((resolve, reject) => {
       let finished = false
@@ -233,6 +269,7 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
     new Promise((resolve, reject) => {
       check(/^\/api\/v1\/[a-z0-9/?=_-]+$/.test(request.path) && !request.path.includes('//'))
       let task: { abort(): void } | undefined
+      let aborted = false
       let finished = false
       const close = () => {
         finished = true
@@ -247,19 +284,16 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
       }
       const abort = () => {
         if (finished) return
+        aborted = true
         fail()
-        try {
-          task?.abort()
-        } catch {
-          /* The local operation is already closed. */
-        }
+        dispose(() => task?.abort())
       }
       const clear = clock.after(12000, abort)
       // A final revocation survives page cleanup for at most the same deadline.
       if (request.method !== 'DELETE') tasks.add(abort)
       try {
         task = host.request({
-          url: settings.origin + request.path,
+          url: origin + request.path,
           method: request.method,
           header: request.headers,
           ...(request.body === undefined ? {} : { data: request.body }),
@@ -277,6 +311,7 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
           },
           fail,
         })
+        if (aborted) dispose(() => task?.abort())
       } catch {
         fail()
       }
@@ -287,10 +322,10 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
     permits,
     open(url) {
       check(permits(url), 'unapproved')
-      return new Channel(host, url)
+      return new Channel(host, url, tasks)
     },
     release() {
-      for (const stop of Array.from(tasks)) stop()
+      for (const stop of Array.from(tasks)) dispose(stop)
     },
   }
 }

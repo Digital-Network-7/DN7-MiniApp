@@ -129,3 +129,30 @@ test('touch input preserves scalars and control bytes without partial oversized 
   assert.equal(binary.shortcut('up'), '\x1b[A')
   assert.equal(binary.shortcut('enter'), '\r')
 })
+test('portable decimal counters agree with Node exact arithmetic at carry boundaries', () => {
+  const max = 18446744073709551615n
+  const inputs = [
+    0n,
+    1n,
+    9n,
+    10n,
+    9999n,
+    2n ** 32n,
+    2n ** 53n - 1n,
+    2n ** 53n,
+    2n ** 53n + 1n,
+    2n ** 63n - 1n,
+    max - 1n,
+    max,
+  ]
+  for (const a of inputs)
+    for (const b of inputs) {
+      assert.equal(binary.atMost(String(a), String(b)), a <= b)
+      if (a + b <= max) assert.equal(binary.sum(String(a), String(b)), String(a + b))
+      else assert.throws(() => binary.sum(String(a), String(b)))
+    }
+  for (const bad of ['', '00', '+1', '-1', '1.1', '18446744073709551616']) {
+    assert.throws(() => binary.sum(bad, '0'))
+    assert.throws(() => binary.sum('0', bad))
+  }
+})

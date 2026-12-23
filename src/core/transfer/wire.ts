@@ -1,5 +1,5 @@
 import type { Catalog } from '../assets'
-import { count, length } from '../binary'
+import { atMost, count, length } from '../binary'
 import { check } from '../fault'
 import { integer, oneOf, parse, shape, text, timestamp, uuid } from '../json'
 
@@ -148,10 +148,7 @@ export function targets(raw: string, catalog: Catalog, policy: Policy): readonly
   return Object.freeze(result)
 }
 
-// Inputs are canonical u64 decimal strings. ES2019 has no BigInt.
-export function atMost(value: string, limit: string) {
-  return value.length === limit.length ? value <= limit : value.length < limit.length
-}
+export { atMost } from '../binary'
 
 export function allowed(request: Create, target: Target, policy: Policy) {
   check(

@@ -5,7 +5,7 @@ import adapter from '../dist/core/membership.js'
 
 const { membership, present } = adapter
 const meter = {
-  uploaded_bytes: '18446744073709551615',
+  uploaded_bytes: '18446744072709551615',
   downloaded_bytes: '1000000000',
   high_speed_bytes: '9007199254740993',
   reserved_bytes: '0',
@@ -44,7 +44,7 @@ test('meter counters retain every byte and only exact conversions use SI units',
   assert.equal(view.asOf, '更新于 2027-01-01 00:00:00 UTC')
   assert.deepEqual(
     view.usage.map((r) => r.value),
-    ['9,007,199,254,740,993 B', '0 B', '18,446,744,073,709,551,615 B', '1 GB'],
+    ['9,007,199,254,740,993 B', '0 B', '18,446,744,072,709,551,615 B', '1 GB'],
   )
 })
 test('a meter needs a genuine UTC calendar month and a reading within it', () => {
@@ -102,4 +102,24 @@ test('reject invalid or ambiguous plans, pricing, terms and priority', () => {
     Object.assign(data.plans[index], patch)
     assert.throws(() => membership(data))
   }
+})
+test('metered plan totals match the Server u64 subsets and reservation rules', () => {
+  const max = '18446744073709551615'
+  const usage = (up, down, high, reserved) =>
+    membership({
+      ...source,
+      usage: {
+        uploaded_bytes: up,
+        downloaded_bytes: down,
+        high_speed_bytes: high,
+        reserved_bytes: reserved,
+        as_of: source.starts_at,
+      },
+    }).usage
+  assert.equal(usage(max, '0', max, '0').high, max)
+  assert.equal(usage('0', '0', '0', max).reserved, max)
+  assert.equal(usage('0', '1', '1', '18446744073709551614').reserved, '18446744073709551614')
+  assert.throws(() => usage(max, '1', '0', '0'))
+  assert.throws(() => usage('9007199254740992', '0', '9007199254740993', '0'))
+  assert.throws(() => usage(max, '0', max, '1'))
 })

@@ -1,4 +1,4 @@
-import { count } from './binary'
+import { atMost, count, sum } from './binary'
 import { check } from './fault'
 import { integer, oneOf, shape } from './json'
 
@@ -28,13 +28,18 @@ function reading(raw: unknown) {
     'reserved_bytes',
     'as_of',
   ])
-  return {
+  const metrics = {
     uploaded: count(data.uploaded_bytes),
     downloaded: count(data.downloaded_bytes),
     high: count(data.high_speed_bytes),
     reserved: count(data.reserved_bytes),
     at: time(data.as_of),
   }
+  check(atMost(metrics.high, sum(metrics.uploaded, metrics.downloaded)))
+  // Each reservation is still unspent. Combined high-speed credit must
+  // fit one Server counter even after a downgrade during the same month.
+  sum(metrics.high, metrics.reserved)
+  return metrics
 }
 
 function tier(raw: unknown) {

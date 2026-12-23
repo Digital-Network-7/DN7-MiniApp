@@ -143,13 +143,24 @@ export function count(value: unknown): string {
   check(value.length < 20 || value <= '18446744073709551615')
   return value
 }
+// Compare and add canonical decimal u64 inputs without lossy number conversion.
+export function atMost(a: string, b: string) {
+  return a.length === b.length ? a <= b : a.length < b.length
+}
+export function sum(a: string, b: string) {
+  count(a)
+  count(b)
+  let carry = 0,
+    result = ''
+  for (let i = a.length - 1, j = b.length - 1; i >= 0 || j >= 0 || carry; i--, j--) {
+    const n = Number(a[i] ?? 0) + Number(b[j] ?? 0) + carry
+    result = String(n % 10) + result
+    carry = Math.floor(n / 10)
+  }
+  return count(result)
+}
+
 export function advance(total: string, bytes: number): string {
   check(Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= WINDOW)
-  const digits = count(total).split('')
-  for (let i = digits.length - 1; i >= 0 && bytes; i--) {
-    const sum = Number(digits[i]) + bytes
-    digits[i] = String(sum % 10)
-    bytes = Math.floor(sum / 10)
-  }
-  return count((bytes ? String(bytes) : '') + digits.join(''))
+  return sum(total, String(bytes))
 }
