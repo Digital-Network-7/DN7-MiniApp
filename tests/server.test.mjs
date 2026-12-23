@@ -4,7 +4,16 @@ import { ids, initial, endpoint, grant } from './shared.mjs'
 import assets from '../dist/core/assets.js'
 import api from '../dist/core/server.js'
 
-import { user, host, identity, capability, observed, standby, entitlements } from './catalog.mjs'
+import {
+  user,
+  host,
+  identity,
+  capability,
+  observed,
+  standby,
+  entitlements,
+  saved,
+} from './catalog.mjs'
 function response(value, status = 200) {
   return { status, body: JSON.stringify(value) }
 }
@@ -284,4 +293,56 @@ test('membership is read-only, scoped to the current login and checked against t
     assert.equal(next.invalidated(), 1)
     assert.throws(() => next.client.authority(host.id))
   }
+})
+test('snippet pages bind to the device, current identity, origin and login', async () => {
+  let count = 0
+  const { client, calls } = peer((req) => {
+    if (req.path.startsWith('/api/v1/snippets/')) return response(saved(370))
+    if (req.path.startsWith('/api/v1/snippets')) {
+      const index = count++ * 100
+      const items = Array.from({ length: 100 }, (_, i) => saved(index + i))
+      return response({ items, next_cursor: count === 5 ? null : items.at(-1).id })
+    }
+  })
+  await assert.rejects(client.snippets(host.id))
+  await client.load()
+  await assert.rejects(client.snippets(observed.device_id))
+  const shelf = await client.snippets(host.id)
+  assert.equal(shelf.items.length, 500)
+  assert.equal(count, 5)
+  assert.deepEqual(shelf.destination, {
+    device: host.name,
+    address: '[2001:db8::1]:22',
+    identity: identity.name,
+  })
+  assert.equal(await shelf.confirm(shelf.items[370]), saved(370).command)
+  assert.ok(calls.some((c) => c.path === '/api/v1/snippets?after=' + saved(99).id))
+  assert.ok(calls.every((c) => c.method === 'GET'))
+  await assert.rejects(shelf.confirm(saved(370)))
+  client.clear()
+  await assert.rejects(shelf.confirm(shelf.items[370]), { problem: 'wrong-session' })
+})
+test('a sixth page or mismatched login cannot produce an account snippet catalog', async () => {
+  let page = 0
+  const { client } = peer((req) => {
+    if (req.path.startsWith('/api/v1/snippets')) {
+      const items = Array.from({ length: 100 }, (_, i) => saved(page * 100 + i))
+      page++
+      return response({ items, next_cursor: items.at(-1).id })
+    }
+  })
+  await client.load()
+  await assert.rejects(client.snippets(host.id))
+  assert.equal(page, 5)
+  let changed = false
+  const other = peer((req) => {
+    if (req.path.endsWith('snippets')) {
+      changed = true
+      return response({ items: [saved(3)], next_cursor: null })
+    }
+    if (changed && req.path.endsWith('/me')) return response({ ...user, csrf_token: 'b'.repeat(43) })
+  })
+  await other.client.load()
+  await assert.rejects(other.client.snippets(host.id), { problem: 'wrong-session' })
+  assert.equal(other.invalidated(), 1)
 })

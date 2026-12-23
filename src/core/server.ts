@@ -12,6 +12,7 @@ import {
 import { length } from './binary'
 import { check, Fault } from './fault'
 import { membership } from './membership'
+import { snippet, MAX_SNIPPETS, type Shelf, type Snippet } from './snippets'
 import { control, type Control } from './transfer/control'
 import { targets, type Policy as FilePolicy } from './transfer/wire'
 import { parse, shape, uuid } from './json'
@@ -47,6 +48,7 @@ class TransportLoss extends Fault {
 async function pages<T extends { id: string }>(
   load: (cursor: string) => Promise<string>,
   read: (value: unknown) => T,
+  limit = Infinity,
 ) {
   const items: T[] = []
   let cursor = ''
@@ -60,13 +62,13 @@ async function pages<T extends { id: string }>(
     let last = cursor
     for (const raw of page.items) {
       const item = read(raw)
-      check(item.id > last)
+      check(item.id > last && items.length < limit)
       last = item.id
       items.push(item)
     }
     if (page.next_cursor === null) return items
     cursor = uuid(page.next_cursor)
-    check(page.items.length === 100 && cursor === last)
+    check(page.items.length === 100 && cursor === last && items.length < limit)
   }
 }
 
@@ -208,6 +210,47 @@ export class Server {
       throw new Fault('wrong-session')
     }
     return end
+  }
+
+  async snippets(deviceId: string): Promise<Shelf> {
+    const scope = this.scope
+    check(scope, 'wrong-session')
+    const cap = resolve(scope.catalog, uuid(deviceId))
+    check(cap && this.permits(cap.relay_url), 'denied')
+    const device = scope.catalog.devices.find((item) => item.id === deviceId)
+    const identity = scope.catalog.identities.find((item) => item.id === cap.identity_id)
+    check(device && identity, 'denied')
+    const host = device.host.includes(':') ? '[' + device.host + ']' : device.host
+    const destination = Object.freeze({
+      device: device.name,
+      address: host + ':' + device.port,
+      identity: identity.name,
+    })
+    const get = (suffix: string) => this.call(scope.stamp, '/snippets' + suffix, 200)
+    const items = Object.freeze(
+      await pages((cursor) => get(cursor ? '?after=' + uuid(cursor) : ''), snippet, MAX_SNIPPETS),
+    )
+    await this.verifyLogin(scope)
+    this.current(scope.stamp)
+    return Object.freeze({
+      destination,
+      items,
+      confirm: async (item: Snippet) => {
+        check(items.includes(item), 'denied')
+        const fresh = snippet(parse(await get('/' + item.id)))
+        await this.verifyLogin(scope)
+        this.current(scope.stamp)
+        check(this.permits(cap.relay_url), 'denied')
+        check(
+          fresh.id === item.id &&
+            fresh.version === item.version &&
+            fresh.name === item.name &&
+            fresh.command === item.command,
+          'expired',
+        )
+        return fresh.command
+      },
+    })
   }
 
   async files(policy: FilePolicy): Promise<Control> {

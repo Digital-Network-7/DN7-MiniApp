@@ -138,6 +138,7 @@ async function connect({ account, ca, leaf }, live) {
     acks: 0,
     received: 0,
     output: 0,
+    inputBytes: 0,
     session: '',
     failed: false,
   }
@@ -320,6 +321,7 @@ async function connect({ account, ca, leaf }, live) {
               stats.acks++
             }
           }
+          if (typeof data !== 'string') stats.inputBytes += data.byteLength
           socket.send(data, (error) => (error ? fail() : success({})))
         },
         close({ code }) {
@@ -333,6 +335,23 @@ async function connect({ account, ca, leaf }, live) {
     id,
     stats,
     live,
+    seedSnippet: async () => {
+      const draft = { name: 'Controlled UTF-8 lab', command: 'unicode' }
+      const response = await call(
+        'POST',
+        '/api/v1/snippets',
+        { 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+        JSON.stringify(draft),
+        AbortSignal.timeout(8000),
+      )
+      verify(response.statusCode === 201, 'create fixture snippet')
+      const saved = JSON.parse(Buffer.from(response.data))
+      verify(
+        saved.version === 1 && saved.name === draft.name && saved.command === draft.command,
+        'saved fixture text',
+      )
+      return protocol.uuid(saved.id)
+    },
     revoke: () => owner('DELETE', 'sessions/' + protocol.uuid(stats.session)),
     logout: () => owner('POST', 'auth/logout'),
   }

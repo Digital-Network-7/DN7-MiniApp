@@ -18,6 +18,12 @@ The [terminal](src/runtime/workspace.ts) opens at 42 columns by 22 rows. Input i
 
 The [text viewport](src/core/screen.ts) handles split UTF-8, basic wide and combining characters, cursor movement, erase, scrolling and the alternate buffer. It discards escape strings and never acts on links or clipboard instructions. It currently omits color, selection, scrollback and general full-screen application support.
 
+## Personal snippets
+
+Open **快捷指令** in an active terminal with an empty draft and Ctrl released. [The selector](src/runtime/snippets.ts) reads the account library on demand, shows eight names per page and searches by name. Choose **查看** to review the full command, host, port and identity. Confirm within 30 seconds to fill the local input. The client rechecks the record, revision and current login before filling. A changed record, hidden page, lost session or expired review clears the selection.
+
+Filling sends zero terminal bytes. Pressing **发送 ↵** separately sends the current draft and Return. Review the destination and text first. The Server stores snippets in readable form. Keep passwords, keys and tokens out of snippets. Manage saved entries in the Web App. If a host lacks the required Unicode safety checks, the client will not load the affected text.
+
 ## Implemented client logic
 
 - [Inventory](src/core/assets.ts) reads account-scoped hosts, linked identities and optional Agent observations. Groups, search, favorites and the 12 most recently connected hosts stay in memory. An Agent observation confers no permission to open a terminal.
@@ -77,7 +83,7 @@ The harness uses two throwaway accounts, a temporary database and separate local
 
 ## Local terminal check
 
-An optional [Node integration test](scripts/test-terminal.mjs) connects the page controller to the real [Relay laboratory](https://github.com/Digital-Network-7/DN7-Relay/tree/main/tools/lab). Use a local Agent-aware Server and the Relay binaries built with the lab tools. Run as an unprivileged user on Linux or macOS with Python 3 and OpenSSH server installed. The laboratory needs the loopback ports 18700, 17443, 18443, 19090 and 19443 free.
+An optional [Node integration test](scripts/test-terminal.mjs) connects the page controller to the real [Relay laboratory](https://github.com/Digital-Network-7/DN7-Relay/tree/main/tools/lab). Use a local Server with Agent and personal snippet support and the Relay binaries built with the lab tools. Run as an unprivileged user on Linux or macOS with Python 3 and OpenSSH server installed. The laboratory needs the loopback ports 18700, 17443, 18443, 19090 and 19443 free.
 
 ```sh
 npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
@@ -85,7 +91,7 @@ npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/targ
 
 The [test adapter](scripts/terminal-fixture.mjs) starts a fresh laboratory, uses its temporary account and verifies both its private trust root and exact Relay certificate. Only loopback destinations are accepted. The OpenSSH daemon runs a fixed test program. The launcher removes the private test directory on exit.
 
-Four real sessions cover a 42 × 22 PTY, split Unicode, Ctrl+C, 1 MiB of output, exit code 7, loss of one issuance response, a single ticket replacement, owner revocation, background release and logout during an active session. The Node adapter simulates screen completion and the lost HTTP response. WeChat and its device APIs remain untested.
+Four real sessions cover a 42 × 22 PTY, a saved snippet with zero bytes sent before an explicit submit, split Unicode, Ctrl+C, 1 MiB of output, exit code 7, loss of one issuance response, a single ticket replacement, owner revocation, background release and logout during an active session. The Node adapter simulates screen completion and the lost HTTP response. WeChat and its device APIs remain untested.
 
 ## Local SFTP check
 
@@ -99,7 +105,7 @@ The [Node-only adapter](scripts/file-fixture.mjs) checks the dedicated TLS trust
 
 ## Remaining scope
 
-The page and transport still need a verified platform sign-in and real-device acceptance. Saved commands, full terminal emulation, a native SFTP browser and editing remain planned.
+The page and transport still need a verified platform sign-in and real-device acceptance. Editing saved snippets on the phone, full terminal emulation, a native SFTP browser and file editing remain planned.
 
 ## Related projects
 

@@ -121,29 +121,67 @@
     <text class="session-name">{{name}}</text>
     <text class="dimensions">42 × 22</text>
   </view>
-  <view class="connection"><view class="dot {{input ? 'live' : ''}}"></view><text>{{status}}</text></view>
+  <view class="connection">
+    <view class="dot {{input ? 'live' : ''}}"></view><text>{{status}}</text>
+    <button wx:if="{{input ? !snippets : false}}" class="show-saved" bindtap="showSnippets">快捷指令</button>
+  </view>
   <view class="terminal-frame">
     <view class="viewport">
       <text class="output" space="nbsp">{{display.text}}</text>
       <view wx:if="{{input ? display.cursor : false}}" class="cursor" style="left: {{display.column * 15}}rpx; top: {{display.row * 31}}rpx;"></view>
     </view>
   </view>
-  <view class="shortcuts">
-    <button disabled="{{!input}}" data-key="esc" bindtap="key">Esc</button>
-    <button disabled="{{!input}}" class="{{ctrl ? 'armed' : ''}}" data-key="ctrl" bindtap="key">Ctrl</button>
-    <button disabled="{{!input}}" data-key="tab" bindtap="key">Tab</button>
-    <button disabled="{{!input}}" data-key="interrupt" bindtap="key">Ctrl+C</button>
-    <button disabled="{{!input}}" data-key="eof" bindtap="key">Ctrl+D</button>
-    <button disabled="{{!input}}" data-key="left" bindtap="key" aria-label="向左">←</button>
-    <button disabled="{{!input}}" data-key="up" bindtap="key" aria-label="向上">↑</button>
-    <button disabled="{{!input}}" data-key="down" bindtap="key" aria-label="向下">↓</button>
-    <button disabled="{{!input}}" data-key="right" bindtap="key" aria-label="向右">→</button>
-    <button disabled="{{!input}}" data-key="backspace" bindtap="key" aria-label="退格">⌫</button>
+  <view wx:if="{{snippets}}" class="saved">
+    <view class="saved-heading">
+      <text>{{snippets.preview ? '核对指令' : '快捷指令'}}</text>
+      <button class="saved-close" bindtap="hideSnippets">返回终端</button>
+    </view>
+    <block wx:if="{{snippets.phase === 'ready'}}">
+      <text class="saved-note">来自当前账户，按名称搜索。请勿在指令中保存密码或令牌。</text>
+      <input class="saved-search" maxlength="80" value="{{snippets.query}}" bindinput="searchSnippets" placeholder="搜索指令名" />
+      <view class="saved-row" wx:for="{{snippets.rows}}" wx:key="id">
+        <text class="saved-name">{{item.name}}</text>
+        <button class="saved-review" data-id="{{item.id}}" bindtap="reviewSnippet">查看</button>
+      </view>
+      <text wx:if="{{!snippets.matches}}" class="saved-note">{{snippets.query ? '未找到匹配的指令' : '还没有快捷指令，请先在网页端添加。'}}</text>
+      <view wx:if="{{snippets.pages > 1}}" class="saved-pages">
+        <button bindtap="previousSnippets" disabled="{{snippets.page === 1}}">上一页</button>
+        <text>{{snippets.page}} / {{snippets.pages}}</text>
+        <button bindtap="nextSnippets" disabled="{{snippets.page === snippets.pages}}">下一页</button>
+      </view>
+    </block>
+    <block wx:elif="{{snippets.preview}}">
+      <text class="saved-target">{{snippets.preview.target.device}} · {{snippets.preview.target.address}}</text>
+      <text class="saved-note">身份 {{snippets.preview.target.identity}}</text>
+      <text class="saved-target">{{snippets.preview.name}} · {{snippets.preview.bytes}} 字节</text>
+      <text class="saved-command" space="nbsp">{{snippets.preview.command}}</text>
+      <text class="saved-note">30 秒内核对完整内容和目标。填入只会更新输入框，点发送时才会附加回车。</text>
+      <button class="saved-confirm" data-id="{{snippets.preview.nonce}}" bindtap="fillSnippet" disabled="{{snippets.phase === 'checking'}}">{{snippets.phase === 'checking' ? '正在核对版本' : '填入输入框，不发送'}}</button>
+    </block>
+    <text wx:elif="{{snippets.phase === 'loading'}}" class="saved-note">正在读取当前账户的指令</text>
+    <block wx:else>
+      <text class="saved-note">{{snippets.phase === 'stale' ? '核对已过期或版本无法确认，请重新选择。' : '暂时无法读取快捷指令。'}}</text>
+      <button class="saved-confirm" bindtap="showSnippets">重新读取</button>
+    </block>
   </view>
-  <view class="compose">
-    <input class="entry" type="text" value="{{draft}}" disabled="{{!input}}" password="{{masked}}" maxlength="4096" confirm-type="send" bindinput="type" bindconfirm="submit" placeholder="{{ctrl ? '输入 Ctrl 组合键字母' : '输入内容'}}" />
-    <button disabled="{{!input}}" class="mask" bindtap="toggleMask">{{masked ? '显示' : '隐藏'}}</button>
-    <button disabled="{{!input}}" class="send" bindtap="submit">{{ctrl ? '组合键' : '发送 ↵'}}</button>
-  </view>
-  <text class="footnote">{{feedback || '返回或切到后台会结束连接。不会自动重放输入。'}}</text>
+  <block wx:else>
+    <view class="shortcuts">
+      <button disabled="{{!input}}" data-key="esc" bindtap="key">Esc</button>
+      <button disabled="{{!input}}" class="{{ctrl ? 'armed' : ''}}" data-key="ctrl" bindtap="key">Ctrl</button>
+      <button disabled="{{!input}}" data-key="tab" bindtap="key">Tab</button>
+      <button disabled="{{!input}}" data-key="interrupt" bindtap="key">Ctrl+C</button>
+      <button disabled="{{!input}}" data-key="eof" bindtap="key">Ctrl+D</button>
+      <button disabled="{{!input}}" data-key="left" bindtap="key" aria-label="向左">←</button>
+      <button disabled="{{!input}}" data-key="up" bindtap="key" aria-label="向上">↑</button>
+      <button disabled="{{!input}}" data-key="down" bindtap="key" aria-label="向下">↓</button>
+      <button disabled="{{!input}}" data-key="right" bindtap="key" aria-label="向右">→</button>
+      <button disabled="{{!input}}" data-key="backspace" bindtap="key" aria-label="退格">⌫</button>
+    </view>
+    <view class="compose">
+      <input class="entry" type="text" value="{{draft}}" disabled="{{!input}}" password="{{masked}}" maxlength="4096" confirm-type="send" bindinput="type" bindconfirm="submit" placeholder="{{ctrl ? '输入 Ctrl 组合键字母' : '输入内容'}}" />
+      <button disabled="{{!input}}" class="mask" bindtap="toggleMask">{{masked ? '显示' : '隐藏'}}</button>
+      <button disabled="{{!input}}" class="send" bindtap="submit">{{ctrl ? '组合键' : '发送 ↵'}}</button>
+    </view>
+    <text class="footnote">{{feedback || '返回或切到后台会结束连接。不会自动重放输入。'}}</text>
+  </block>
 </view>

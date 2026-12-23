@@ -18,6 +18,12 @@ DN7 Mini App 是第七网络的手机端小程序，与已登录的 Server 账�
 
 [文本视口](src/core/screen.ts)支持跨帧 UTF-8、基本宽字符和组合字符、光标移动、擦除、滚动及备用缓冲区。转义字符串会被丢弃，终端输出无权打开链接或操作剪贴板。颜色、选择、历史回滚和完整全屏应用支持仍在计划中。
 
+## 个人快捷指令
+
+在已连接终端清空输入框、取消 Ctrl 后，打开「快捷指令」。[指令选择器](src/runtime/snippets.ts)按需从当前账户读取列表，支持按名称搜索，每页展示八个名称。点「查看」核对完整内容、主机、端口与身份，在 30 秒内确认后填入本机输入框。填入前再次核对记录、版本和登录状态。内容变化、页面隐藏、连接结束或预览超时都会清除本次选择。
+
+填入时不会发送任何终端字节。另点「发送 ↵」才会发送当前草稿和回车，请先核对目标与内容。指令以可读文本保存在 Server 中，请勿保存密码、密钥或令牌。增删改请在网页端完成。宿主缺少所需的 Unicode 检查能力时，不加载相关文本。
+
 ## 已实现的客户端逻辑
 
 - [资产列表](src/core/assets.ts)读取账户所属主机、关联身份和可选 Agent 指标。分组、搜索、收藏和最近成功连接的 12 台设备仅在内存中保留。Agent 在线状态不授予终端权限。
@@ -77,7 +83,7 @@ npm run test:standby -- ../DN7-Agent/tools/local/lab \
 
 ## 本机终端验证
 
-可选的 [Node 集成测试](scripts/test-terminal.mjs)将页面控制器接入真实的 [Relay 测试环境](https://github.com/Digital-Network-7/DN7-Relay/tree/main/tools/lab)。需先构建支持 Agent 的本机 Server，以及含测试工具的 Relay 二进制。使用装有 Python 3 和 OpenSSH 服务端的 Linux 或 macOS 普通账户，保持回环端口 18700、17443、18443、19090、19443 空闲。
+可选的 [Node 集成测试](scripts/test-terminal.mjs)将页面控制器接入真实的 [Relay 测试环境](https://github.com/Digital-Network-7/DN7-Relay/tree/main/tools/lab)。需先构建支持 Agent 和个人快捷指令的本机 Server，以及含测试工具的 Relay 二进制。使用装有 Python 3 和 OpenSSH 服务端的 Linux 或 macOS 普通账户，保持回环端口 18700、17443、18443、19090、19443 空闲。
 
 ```sh
 npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
@@ -85,7 +91,7 @@ npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/targ
 
 [测试适配器](scripts/terminal-fixture.mjs)每次启动独立环境，使用临时账户，同时校验专用测试根和 Relay 证书原文。仅允许回环地址，OpenSSH 只能运行固定的测试程序。启动器退出时移除私有临时目录。
 
-四次真实会话覆盖 42 × 22 PTY、分段中文、Ctrl+C、1 MiB 输出、退出码 7、票据签发结果丢失后的单次替换、持有人撤销、切后台释放和在线登出。Node 适配器模拟屏幕更新完成回调与一次 HTTP 响应丢失，微信环境与真机接口仍未验证。
+四次真实会话覆盖 42 × 22 PTY、快捷指令填入后显式发送前零输入、分段中文、Ctrl+C、1 MiB 输出、退出码 7、票据签发结果丢失后的单次替换、持有人撤销、切后台释放和在线登出。Node 适配器模拟屏幕更新完成回调与一次 HTTP 响应丢失，微信环境与真机接口仍未验证。
 
 ## 本机 SFTP 验证
 
@@ -99,7 +105,7 @@ npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/
 
 ## 后续范围
 
-页面与传输层仍需完成平台安全登录和真机验收。已保存命令、完整终端模拟、原生 SFTP 浏览及编辑保留在后续计划中。
+页面与传输层仍需完成平台安全登录和真机验收。手机端维护快捷指令、完整终端模拟、原生 SFTP 浏览及编辑保留在后续计划中。
 
 ## 相关项目
 

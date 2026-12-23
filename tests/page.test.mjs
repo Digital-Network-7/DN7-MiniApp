@@ -2,7 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { clock, ids, initial, grant, endpoint, tick } from './shared.mjs'
 import { bytes, fakeSocket, reply, settings } from './ports.mjs'
-import { user, host, identity, capability, observed, standby, entitlements } from './catalog.mjs'
+import {
+  user,
+  host,
+  identity,
+  capability,
+  observed,
+  standby,
+  entitlements,
+  saved,
+} from './catalog.mjs'
 import runtime from '../dist/runtime/page.js'
 
 const select = (id) => ({ currentTarget: { dataset: { id } } })
@@ -473,4 +482,131 @@ test('late membership replies cannot repopulate a closed view or a new page gene
     assert.equal(time.pending(), 0)
     page.onUnload()
   }
+})
+async function commands(handler) {
+  const items = Array.from({ length: 9 }, (_, i) => saved(i))
+  const test = scenario({
+    respond(path, req) {
+      const result = handler?.(path, req)
+      if (result !== undefined) return result
+      if (path === 'snippets') return reply({ items, next_cursor: null })
+      if (path.startsWith('snippets/')) return reply(items.find((x) => path === 'snippets/' + x.id))
+    },
+  })
+  await test.page.onShow()
+  const socket = await connect(test)
+  return { ...test, socket }
+}
+
+test('the snippet selector publishes eight names at a time and fills only after explicit version review', async () => {
+  const { page, socket, patches, requests } = await commands()
+  await page.showSnippets()
+  assert.equal(page.data.snippets.rows.length, 8)
+  assert.ok(!JSON.stringify(patches).includes('Example'))
+  page.reviewSnippet(select(saved(8).id))
+  assert.equal(page.data.snippets.phase, 'ready')
+  page.nextSnippets()
+  assert.equal(page.data.snippets.rows[0].id, saved(8).id)
+  page.previousSnippets()
+  page.searchSnippets(input('指令 5'))
+  assert.equal(page.data.snippets.matches, 1)
+  page.reviewSnippet(select(saved(5).id))
+  const preview = page.data.snippets.preview
+  assert.equal(preview.command, saved(5).command)
+  assert.equal(preview.target.address, '[2001:db8::1]:22')
+  assert.equal(preview.target.identity, identity.name)
+  assert.ok(!JSON.stringify(patches).includes(identity.username))
+  page.type(input('stale keystroke'))
+  page.submit()
+  page.key(touch('interrupt'))
+  assert.equal(page.data.draft, '')
+  await page.fillSnippet(select('other'))
+  assert.equal(page.data.draft, '')
+  await Promise.all([
+    page.fillSnippet(select(preview.nonce)),
+    page.fillSnippet(select(preview.nonce)),
+  ])
+  assert.equal(requests.filter((r) => r.url.includes('/snippets/')).length, 1)
+  assert.equal(page.data.snippets, null)
+  assert.equal(page.data.draft, saved(5).command)
+  assert.equal(socket.frames.length, 1)
+  await page.showSnippets()
+  assert.equal(page.data.snippets, null)
+  assert.equal(page.data.draft, saved(5).command)
+  page.submit()
+  await tick()
+  assert.equal(Buffer.from(socket.frames[1]).toString(), saved(5).command + '\r')
+  page.onUnload()
+})
+
+test('a stale preview, a changed command or a mismatched record never fills or sends input', async () => {
+  for (const patch of [
+    { version: 2 },
+    { name: 'updated' },
+    { command: 'different' },
+    { id: saved(2).id },
+  ]) {
+    const { page, socket, time } = await commands((path) =>
+      path === 'snippets/' + saved(1).id ? reply({ ...saved(1), ...patch }) : undefined,
+    )
+    await page.showSnippets()
+    page.reviewSnippet(select(saved(1).id))
+    const old = page.data.snippets.preview.nonce
+    time.advance(30_000)
+    assert.equal(page.data.snippets.phase, 'stale')
+    assert.equal(page.data.snippets.preview, null)
+    await page.showSnippets()
+    page.reviewSnippet(select(saved(1).id))
+    await page.fillSnippet(select(old))
+    assert.equal(page.data.snippets.phase, 'review')
+    await page.fillSnippet(select(page.data.snippets.preview.nonce))
+    assert.equal(page.data.snippets.phase, 'stale')
+    assert.equal(page.data.draft, '')
+    assert.equal(socket.frames.length, 1)
+    page.onUnload()
+  }
+})
+test('a delayed confirmation expires on hide, terminal loss, dismissal or the review timeout', async () => {
+  for (const event of ['hide', 'revoked', 'dismiss', 'timeout']) {
+    let held
+    const { page, socket, time } = await commands((path, req) => {
+      if (path.startsWith('snippets/')) {
+        held = req
+        return false
+      }
+    })
+    await page.showSnippets()
+    page.reviewSnippet(select(saved(0).id))
+    const pending = page.fillSnippet(select(page.data.snippets.preview.nonce))
+    assert.equal(page.data.snippets.phase, 'checking')
+    if (event === 'hide') page.onHide()
+    if (event === 'revoked')
+      socket.events.Message({
+        data: JSON.stringify({ v: 1, type: 'session.closed', payload: { reason: 'revoked' } }),
+      })
+    if (event === 'dismiss') page.hideSnippets()
+    if (event === 'timeout') time.advance(30_000)
+    held.success(reply(saved(0)))
+    await pending
+    assert.equal(page.data.draft, '')
+    assert.ok(!page.data.snippets?.preview)
+    assert.equal(socket.frames.filter((f) => typeof f !== 'string').length, 0)
+    page.onUnload()
+  }
+})
+
+test('a different login invalidates the terminal even if the saved text still matches', async () => {
+  let changed = false
+  const { page, socket } = await commands((path) => {
+    if (path.startsWith('snippets/')) changed = true
+    if (changed && path === 'auth/me') return reply({ ...user, csrf_token: 'b'.repeat(43) })
+  })
+  await page.showSnippets()
+  page.reviewSnippet(select(saved(0).id))
+  await page.fillSnippet(select(page.data.snippets.preview.nonce))
+  assert.equal(page.data.stage, 'expired')
+  assert.equal(page.data.snippets, null)
+  assert.equal(page.data.draft, '')
+  assert.equal(socket.frames.filter((f) => typeof f !== 'string').length, 0)
+  page.onUnload()
 })

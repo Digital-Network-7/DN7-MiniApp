@@ -63,3 +63,11 @@ export const entitlements = {
     overage_kbps: null,
   })),
 }
+export function saved(index) {
+  return {
+    id: '00000000-0000-4000-8000-' + String(index + 1).padStart(12, '0'),
+    version: 1,
+    name: '快捷指令 ' + index,
+    command: '  Example ' + index + '  ',
+  }
+}

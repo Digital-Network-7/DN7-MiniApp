@@ -86,6 +86,27 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock) 
     back(this: Surface) {
       pages.get(this)?.back()
     },
+    showSnippets(this: Surface) {
+      return pages.get(this)?.openSnippets()
+    },
+    hideSnippets(this: Surface) {
+      pages.get(this)?.snippets?.close()
+    },
+    searchSnippets(this: Surface, input: Input) {
+      pages.get(this)?.snippets?.search(input.detail.value)
+    },
+    previousSnippets(this: Surface) {
+      pages.get(this)?.snippets?.move(-1)
+    },
+    nextSnippets(this: Surface) {
+      pages.get(this)?.snippets?.move(1)
+    },
+    reviewSnippet(this: Surface, event: Tap) {
+      pages.get(this)?.snippets?.select(event.currentTarget.dataset.id ?? '')
+    },
+    fillSnippet(this: Surface, event: Tap) {
+      return pages.get(this)?.snippets?.confirm(event.currentTarget.dataset.id ?? '')
+    },
     type(this: Surface, input: Input) {
       pages.get(this)?.draft(input.detail.value)
     },

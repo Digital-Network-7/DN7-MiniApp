@@ -6,6 +6,7 @@ import { Screen, type Viewport } from '../core/screen'
 import { Server } from '../core/server'
 import { Terminal, type Clock, type Phase } from '../core/terminal'
 import type { Services } from './native'
+import { SnippetPanel, type SnippetView } from './snippets'
 
 const dimensions = { cols: 42, rows: 22 }
 const PAGE = 18
@@ -14,6 +15,7 @@ export interface View {
   stage: 'offline' | 'loading' | 'ready' | 'expired' | 'failed'
   personal: 'closed' | 'loading' | 'ready' | 'failed' | 'stale'
   plan: PlanView | null
+  snippets: SnippetView | null
   agentSnapshot: boolean
   rows: Row[]
   total: number
@@ -39,6 +41,7 @@ function blank() {
 function emptyTerminal() {
   return {
     terminal: false,
+    snippets: null,
     name: '',
     status: '',
     input: false,
@@ -121,6 +124,8 @@ export class Workspace {
   private version = 0
   private shown = false
   private active: Terminal | undefined
+  private panel: SnippetPanel | undefined
+  private selectionNonce = 0
   private query = ''
   private filter: Filter = 'all'
   private page = 1
@@ -223,6 +228,8 @@ export class Workspace {
   private stop() {
     const active = this.active
     this.active = undefined
+    this.panel?.close()
+    this.panel = undefined
     this.masked = true
     this.invalidDraft = false
     this.typed = ''
@@ -308,6 +315,8 @@ export class Workspace {
         if (input) this.library.connected(this.owner, id)
         const patch: Partial<View> = { input, status: label(phase) }
         if (phase.kind === 'failed' || phase.kind === 'closed' || phase.kind === 'closing') {
+          this.panel?.close()
+          patch.snippets = null
           this.typed = ''
           this.ctrl = false
           this.invalidDraft = false
@@ -327,6 +336,21 @@ export class Workspace {
       },
     })
     this.active = terminal
+    const server = this.server
+    this.panel = new SnippetPanel({
+      clock: this.clock,
+      load: () => server.snippets(id),
+      active: () => this.shown && current() && terminal.state().kind === 'active',
+      nonce: () => String(++this.selectionNonce),
+      draw: (snippets) => {
+        if (current()) this.update({ snippets })
+      },
+      fill: (value) => {
+        if (!current() || this.panel?.visible || this.typed || this.ctrl || this.invalidDraft) return
+        this.typed = value
+        this.update({ draft: value, feedback: '已填入，尚未发送。点发送会同时发送回车。' })
+      },
+    })
     this.update({ ...emptyTerminal(), terminal: true, name: host.name })
     if (current()) void terminal.start()
   }
@@ -336,8 +360,20 @@ export class Workspace {
     this.update(emptyTerminal())
     this.publish()
   }
-  draft(value: string) {
+  get snippets() {
+    return this.panel
+  }
+  openSnippets() {
     if (this.active?.state().kind !== 'active') return
+    if (this.typed || this.ctrl || this.invalidDraft) {
+      this.update({ feedback: '请先清空输入框并取消 Ctrl，再打开快捷指令。' })
+      return
+    }
+    this.update({ feedback: '' })
+    return this.panel?.open()
+  }
+  draft(value: string) {
+    if (this.panel?.visible || this.active?.state().kind !== 'active') return
     // A pasted second line or embedded control byte must never become an
     // additional command. Only dedicated keys may emit control sequences.
     this.invalidDraft = value.length > 4096 || /[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(value)
@@ -348,7 +384,7 @@ export class Workspace {
     })
   }
   private input(key?: string) {
-    if (this.active?.state().kind !== 'active') return
+    if (this.panel?.visible || this.active?.state().kind !== 'active') return
     if (this.invalidDraft && key === undefined) return
     try {
       const value =
@@ -366,7 +402,7 @@ export class Workspace {
     }
   }
   key(name: string) {
-    if (this.active?.state().kind !== 'active') return
+    if (this.panel?.visible || this.active?.state().kind !== 'active') return
     if (name === 'ctrl') {
       this.ctrl = !this.ctrl
       this.update({ ctrl: this.ctrl })
@@ -375,7 +411,7 @@ export class Workspace {
     this.input(name)
   }
   toggleMask() {
-    if (this.active?.state().kind === 'active') {
+    if (!this.panel?.visible && this.active?.state().kind === 'active') {
       this.masked = !this.masked
       this.update({ masked: this.masked })
     }

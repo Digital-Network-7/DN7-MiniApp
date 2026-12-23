@@ -5,7 +5,7 @@ import runtime from '../dist/runtime/page.js'
 import timers from '../dist/runtime/timers.js'
 import { Condition, runFixture, settings, verify } from './terminal-fixture.mjs'
 
-async function exercise({ host, id, stats, live, revoke, logout }) {
+async function exercise({ host, id, stats, live, revoke, logout, seedSnippet }) {
   const page = {
     ...runtime.createPage(host, settings, timers.clock),
     setData(patch, presented) {
@@ -50,7 +50,25 @@ async function exercise({ host, id, stats, live, revoke, logout }) {
     await open()
     submit('stty size')
     await wait(() => screen().split('22 42').length === 3, 'PTY dimensions')
-    submit('unicode')
+    const snippet = await seedSnippet()
+    const prior = stats.inputBytes
+    const select = (id) => ({ currentTarget: { dataset: { id } } })
+    await page.showSnippets()
+    verify(page.data.snippets?.rows.length === 1, 'account snippet catalog')
+    page.searchSnippets({ detail: { value: 'Controlled' } })
+    page.reviewSnippet(select(snippet))
+    const preview = page.data.snippets?.preview
+    verify(
+      preview?.command === 'unicode' && preview.target.device === page.data.name,
+      'controlled draft review',
+    )
+    await page.fillSnippet(select(preview.nonce))
+    verify(
+      !page.data.snippets && page.data.draft === 'unicode' && stats.inputBytes === prior,
+      'no input before explicit submit',
+    )
+    page.submit()
+    await wait(() => stats.inputBytes === prior + 8, 'explicit draft submission')
     await wait(() => screen().includes('第七网络'), 'split UTF-8')
     verify(!/[\u001b\ufffd]/.test(screen()), 'terminal control text')
     submit('wait')
@@ -127,7 +145,7 @@ async function exercise({ host, id, stats, live, revoke, logout }) {
 try {
   await runFixture(process.argv.slice(2), exercise)
   console.log(
-    'Local terminal passed. Four sessions, 42×22 PTY, split UTF-8, Ctrl+C, 1 MiB, exit 7, lost-response recovery, revocation, background close and active logout.',
+    'Local terminal passed. Four sessions, 42×22 PTY, reviewed draft, split UTF-8, Ctrl+C, 1 MiB, exit 7, lost-response recovery, revocation, background close and active logout.',
   )
 } catch (error) {
   const message = error instanceof Condition ? error.message : 'unexpected fixture failure'

@@ -86,3 +86,17 @@
 .tier-selected { color: #1029db; background: #edf1ff; margin-left: 16rpx; font-size: 21rpx; padding: 6rpx 13rpx; border-radius: 18rpx; }
 .tier-price { margin-left: auto; color: #21336b; font-size: 25rpx; font-weight: 600; }
 .tier-speed { display: block; margin-top: 16rpx; font-size: 26rpx; color: #43516a; }
+.show-saved, .saved-close, .saved-review { color: #b7c7ff; font-size: 25rpx; padding: 14rpx 18rpx; background: #243354; border-radius: 16rpx; margin-left: auto; }
+.saved { padding: 26rpx; margin-top: 20rpx; background: #172339; border-radius: 24rpx; }
+.saved-heading, .saved-row, .saved-pages { display: flex; align-items: center; }
+.saved-heading { font-size: 34rpx; font-weight: 650; }
+.saved-note, .saved-target { display: block; font-size: 24rpx; line-height: 1.6; margin-top: 14rpx; color: #afbdd7; word-break: break-all; }
+.saved-target { font-size: 26rpx; color: #ebf1ff; }
+.saved-search { background: #0e172a; padding: 20rpx; margin: 20rpx 0 6rpx; border-radius: 16rpx; font-size: 26rpx; }
+.saved-row { padding: 16rpx 0; border-bottom: 2rpx solid #263859; }
+.saved-name { flex: 1; min-width: 0; font-size: 27rpx; word-break: break-all; margin-right: 16rpx; }
+.saved-pages { margin-top: 16rpx; justify-content: space-between; }
+.saved-pages button { font-size: 26rpx; padding: 16rpx; color: #b7c7ff; }
+.saved-pages text { font-size: 24rpx; color: #9dacce; }
+.saved-command { display: block; padding: 20rpx; margin-top: 16rpx; color: #ccf1da; background: #080e1c; font: 26rpx/1.6 Menlo, monospace; white-space: pre-wrap; word-break: break-all; border-radius: 14rpx; }
+.saved-confirm { background: #3152fb; color: #fff; border-radius: 16rpx; padding: 24rpx; font-size: 28rpx; margin-top: 24rpx; }
