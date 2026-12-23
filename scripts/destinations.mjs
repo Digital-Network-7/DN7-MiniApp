@@ -58,3 +58,26 @@ export function validateSettings(value) {
   }
   return { origin: value.origin, relays: [...relays] }
 }
+// Transfer V1 has a stricter host profile than terminal WSS. File routes
+// require canonical HTTPS origins, including the spelling of IPv6 addresses.
+export function validFileOrigin(value) {
+  const url = endpoint(value, /^https:\/\/(\[[0-9a-f:]+\]|[a-z0-9.-]+)(?::([0-9]+))?$/)
+  return (
+    !!url && value === url.origin && !/^\[::ffff:[0-9a-f]{1,4}:[0-9a-f]{1,4}\]$/.test(url.hostname)
+  )
+}
+
+// Build/test boundary only. A Server response can narrow this independently
+// checked list but cannot add a destination or allow a shared account host.
+export function transferPolicy(origin, files) {
+  const clean = validateSettings({ origin, relays: [] })
+  const account = new URL(clean.origin).hostname
+  if (!Array.isArray(files) || files.length > 16) throw new Error('Invalid transfer origin list')
+  const allowed = new Set()
+  for (const item of files) {
+    if (!validFileOrigin(item) || new URL(item).hostname === account || allowed.has(item))
+      throw new Error('Invalid, duplicate or shared transfer host')
+    allowed.add(item)
+  }
+  return Object.freeze({ canonical: validFileOrigin, permits: (value) => allowed.has(value) })
+}

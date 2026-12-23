@@ -25,3 +25,22 @@ writeFileSync(
   JSON.stringify({ commit, cases, vectors }, null, 2) + '\n',
 )
 console.log('Synced', cases.length, 'Core terminal fixtures')
+const transferCommit = '12da7398aea001292abe93f75ab0083bfd73b5245c8cf801a5679318409367a4'
+const transferPath = 'contracts/transfer/v1/fixtures/'
+git('merge-base', '--is-ancestor', commit, transferCommit)
+const transferCases = []
+for (const file of git('ls-tree', '-r', '--name-only', transferCommit, transferPath)
+  .trim()
+  .split('\n')) {
+  const [kind, name] = file.slice(transferPath.length).split('/')
+  if (!name.endsWith('.json')) continue
+  const role = name.split('.')[0]
+  if (['create', 'issued', 'listing', 'status'].includes(role))
+    transferCases.push({ kind, role, name, raw: git('show', transferCommit + ':' + file) })
+}
+if (!transferCases.length) throw new Error('Missing Transfer V1 fixtures')
+writeFileSync(
+  new URL('../tests/fixtures/transfer-v1.json', import.meta.url),
+  JSON.stringify({ commit: transferCommit, cases: transferCases }, null, 2) + '\n',
+)
+console.log('Synced', transferCases.length, 'Core transfer fixtures')

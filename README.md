@@ -37,7 +37,13 @@ npm run check
 npm test
 ```
 
-The [contract tests](tests/wire.test.mjs) run the original language-neutral Core examples and negative cases for the mobile client directions. Refresh the [fixtures](tests/fixtures/terminal-v1.json) with `npm run sync:core -- ../DN7-Core`. The script checks the precise terminal release candidate commit before reading any samples.
+The [contract tests](tests/wire.test.mjs) run the original language-neutral Core examples and negative cases for the mobile client directions. Refresh the [fixtures](tests/fixtures/terminal-v1.json) with `npm run sync:core -- ../DN7-Core`. The script checks the terminal release candidate commit and its ancestry to Transfer V1 `12da7398`. The [65 file fixtures](tests/fixtures/transfer-v1.json) preserve the original request, grant, status and directory JSON used by the Web App.
+
+## File task authorization
+
+[Transfer V1](src/core/transfer/control.ts) uses independent file permissions. A task requires matching device and identity revisions, a permitted operation and an independently configured HTTPS origin on a separate host. The login-scoped controller issues one request with CSRF and an idempotency key. Losing the response permits a same-key status lookup. Cancellation can only target the verified task ID. An uncertain commit permits read-only checks.
+
+The [wire tests](tests/transfer-wire.test.mjs) cover UTF-8 path bounds, canonical origins, exact byte counters and monotone reports. The [control tests](tests/transfer-control.test.mjs) exercise loss, revocation and login changes. The native page cannot start file tasks. It still needs verified private storage, strict redirect and credential isolation, and real-device acceptance.
 
 ## Native bundle
 

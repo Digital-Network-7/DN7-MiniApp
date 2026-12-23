@@ -1,0 +1,395 @@
+{
+  "commit": "12da7398aea001292abe93f75ab0083bfd73b5245c8cf801a5679318409367a4",
+  "cases": [
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.absolute.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"/tmp/a\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.ambiguous.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"x//test\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.backslash.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"a\\\\b\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.bidi.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"x‮y\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.control.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"a\\nb\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.deep.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/f\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.download-size.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"download\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.duplicate.json",
+      "raw": "{\"path\":\"another\",\"device_id\":\"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\"identity_id\":\"67be28c3-54e3-4967-b913-5a9741ff43a5\",\"operation\":\"upload\",\"path\":\"项目/日报.txt\",\"upload_bytes\":\"65537\"}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.empty.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.enum-object.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": {\n    \"upload\": null\n  },\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.negative.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"-1\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.null.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": null\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.number.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": 0\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.overflow.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"18446744073709551616\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.padded.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"00\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.positional.json",
+      "raw": "[\n  \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"upload\",\n  \"项目/日报.txt\",\n  \"65537\"\n]\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.raw-host.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"65537\",\n  \"host\": \"127.0.0.1\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.reserved.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \".dn7-upload-temp\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "create",
+      "name": "create.traversal.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"a/../b\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.bad-ticket.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://relay.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"not-a-file-ticket\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.method.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"download\",\n  \"relay_url\": \"https://relay.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.noncanonical.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://relay.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-40.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://127.1/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-41.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://x@host.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-42.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://host.invalid:443/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-43.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://host.invalid:00/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-44.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://[::ffff:127.0.0.1]/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-45.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://host.invalid./transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-46.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://0x7f000001/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-47.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://host.invalid:65536/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-bad-a-label.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://xn--a.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-empty-label.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://good..example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-empty-port.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://relay.example.invalid:/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-leading-hyphen.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://-bad.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-long-dns.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.dddddddddddddddddddddddddddddddddddddddddddddddddddddd.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-long-label.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-mapped-hex.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://[::ffff:c000:201]/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-mapped-zero.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://[::ffff:0:0]/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-reserved-hyphens.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://ab--cd.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-trailing-hyphen.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://bad-.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-underscored.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://files_private.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-upper-case.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://Relay.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.origin-zero-port.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://relay.example.invalid:0/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "issued",
+      "name": "issued.query.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://relay.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09?ticket=secret\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "listing",
+      "name": "listing.duplicate.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"entries\": [\n    {\n      \"name\": \"目录\",\n      \"kind\": \"directory\"\n    },\n    {\n      \"name\": \"ab.txt\",\n      \"kind\": \"file\",\n      \"bytes\": \"0\"\n    },\n    {\n      \"name\": \"link\",\n      \"kind\": \"link\"\n    },\n    {\n      \"name\": \"目录\",\n      \"kind\": \"directory\"\n    }\n  ]\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "listing",
+      "name": "listing.nested.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"entries\": [\n    {\n      \"kind\": \"file\",\n      \"name\": \"a/b\",\n      \"bytes\": \"1\"\n    }\n  ]\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "listing",
+      "name": "listing.positional.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"entries\": [\n    [\n      \"a\",\n      \"file\",\n      \"4\"\n    ]\n  ]\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "listing",
+      "name": "listing.size.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"entries\": [\n    {\n      \"kind\": \"link\",\n      \"name\": \"x\",\n      \"bytes\": \"1\"\n    }\n  ]\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "status",
+      "name": "status.cancelled-with-commit.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"download\",\n  \"phase\": \"uncertain\",\n  \"confirmed_bytes\": \"65537\",\n  \"sequence\": \"3\",\n  \"cleanup_pending\": false\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "status",
+      "name": "status.false-success.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"phase\": \"succeeded\",\n  \"confirmed_bytes\": \"65537\",\n  \"sequence\": \"2\",\n  \"cleanup_pending\": true\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "role": "status",
+      "name": "status.first-report-bytes.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"phase\": \"failed\",\n  \"confirmed_bytes\": \"65537\",\n  \"sequence\": \"1\",\n  \"cleanup_pending\": true\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "create",
+      "name": "create.download.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"download\",\n  \"path\": \"x%2Fy.txt\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "create",
+      "name": "create.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"65537\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "create",
+      "name": "create.large.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"18446744073709551615\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "create",
+      "name": "create.list.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"list\",\n  \"path\": \"\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "create",
+      "name": "create.zero.json",
+      "raw": "{\n  \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n  \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n  \"operation\": \"upload\",\n  \"path\": \"项目/日报.txt\",\n  \"upload_bytes\": \"0\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "issued",
+      "name": "issued.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://relay.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "issued",
+      "name": "issued.origin-a-label.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://xn--bcher-kva.example.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "issued",
+      "name": "issued.origin-dns-max.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddd.invalid/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "issued",
+      "name": "issued.origin-ipv4.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://192.0.2.20:1/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "issued",
+      "name": "issued.origin-ipv6-long.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://[::ffff:0:1:2]/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "issued",
+      "name": "issued.origin-ipv6-short.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://[::ffff:1]/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "issued",
+      "name": "issued.origin-ipv6.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"relay_url\": \"https://[2001:db8::1]:65535/transfer/v1/upload/3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"ticket\": \"dn7f1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"expires_at\": \"2027-01-01T12:00:30.000Z\"\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "listing",
+      "name": "listing.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"entries\": [\n    {\n      \"name\": \"目录\",\n      \"kind\": \"directory\"\n    },\n    {\n      \"name\": \"ab.txt\",\n      \"kind\": \"file\",\n      \"bytes\": \"0\"\n    },\n    {\n      \"name\": \"link\",\n      \"kind\": \"link\"\n    }\n  ]\n}\n"
+    },
+    {
+      "kind": "valid",
+      "role": "status",
+      "name": "status.json",
+      "raw": "{\n  \"transfer_id\": \"3b2c96cd-5d27-41bb-b47e-f91c146a0d09\",\n  \"operation\": \"upload\",\n  \"phase\": \"uncertain\",\n  \"confirmed_bytes\": \"65537\",\n  \"sequence\": \"3\",\n  \"cleanup_pending\": true\n}\n"
+    }
+  ]
+}

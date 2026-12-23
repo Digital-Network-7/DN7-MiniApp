@@ -134,3 +134,10 @@ export function oneOf<T extends string>(value: unknown, allowed: readonly T[]): 
   check(typeof value === 'string' && allowed.includes(value as T))
   return value as T
 }
+export function timestamp(value: unknown): string {
+  const expires = text(value, 24, 24)
+  check(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(expires))
+  const date = new Date(expires)
+  check(Number.isFinite(date.getTime()) && date.toISOString() === expires)
+  return expires
+}

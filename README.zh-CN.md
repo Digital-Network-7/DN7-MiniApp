@@ -37,7 +37,13 @@ npm run check
 npm test
 ```
 
-[契约测试](tests/wire.test.mjs)直接使用 Core 中客户端方向的原始样例及反例。使用 `npm run sync:core -- ../DN7-Core` 刷新[测试样例](tests/fixtures/terminal-v1.json)。脚本先核对终端候选版本的精确提交，再读取文件。
+[契约测试](tests/wire.test.mjs)直接使用 Core 中客户端方向的原始样例及反例。使用 `npm run sync:core -- ../DN7-Core` 刷新[测试样例](tests/fixtures/terminal-v1.json)。脚本核对终端候选版的精确提交，以及它与 Transfer V1 `12da7398` 的祖先关系。[65 份文件样例](tests/fixtures/transfer-v1.json)与 WebApp 使用相同的请求、签发、状态和目录列表原始 JSON。
+
+## 文件任务授权
+
+[Transfer V1](src/core/transfer/control.ts)独立核对文件权限、设备版本、身份版本、操作和单独批准的 HTTPS 主机。控制器绑定当前登录代次，使用 CSRF 与幂等键发起一次申请。签发响应丢失后，沿用同一幂等键及原始正文查询。取消操作只针对已核对的任务标识，提交结果未确定时只读复核。
+
+[协议测试](tests/transfer-wire.test.mjs)验证 UTF-8 路径、地址规范、精确字节数与状态单调性。[授权测试](tests/transfer-control.test.mjs)覆盖响应丢失、撤权与登录切换。原生界面没有文件操作入口，仍需验证平台的私有存储、重定向限制、凭据隔离和真机行为。
 
 ## 原生构建
 

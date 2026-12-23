@@ -1,6 +1,6 @@
 import { count, length, WINDOW } from './binary'
 import { check, Fault } from './fault'
-import { integer, oneOf, parse, shape, text, uuid } from './json'
+import { integer, oneOf, parse, shape, text, timestamp, uuid } from './json'
 
 export interface Size {
   cols: number
@@ -63,10 +63,7 @@ export function request(raw: string): Create {
 }
 export function issued(raw: string, permits: Policy, unapproved?: (session: string) => void): Grant {
   const v = shape(parse(raw), ['session_id', 'relay_url', 'ticket', 'expires_at'])
-  const expires = text(v.expires_at, 24, 24)
-  check(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(expires))
-  const date = new Date(expires)
-  check(Number.isFinite(date.getTime()) && date.toISOString() === expires)
+  const expires = timestamp(v.expires_at)
   const url = text(v.relay_url, 320)
   const grant = {
     session_id: uuid(v.session_id),

@@ -12,6 +12,8 @@ import {
 import { length } from './binary'
 import { check, Fault } from './fault'
 import { membership } from './membership'
+import { control, type Control } from './transfer/control'
+import { targets, type Policy as FilePolicy } from './transfer/wire'
 import { parse, shape, uuid } from './json'
 import { issued, request, size, status, type Grant, type Policy, type Size } from './wire'
 
@@ -78,6 +80,7 @@ interface Scope {
 // CSRF values are exposed in the view model or copied into Relay traffic.
 export class Server {
   private stamp = 0
+  private readonly fileTasks = new Set<() => void>()
   private scope: Scope | undefined
 
   constructor(
@@ -90,6 +93,15 @@ export class Server {
   clear() {
     this.scope = undefined
     this.stamp++
+    const stop = [...this.fileTasks]
+    this.fileTasks.clear()
+    for (const cancel of stop) {
+      try {
+        cancel()
+      } catch {
+        /* Continue closing the other scoped tasks. */
+      }
+    }
   }
   private current(stamp: number) {
     check(stamp === this.stamp, 'wrong-session')
@@ -181,6 +193,13 @@ export class Server {
     check(scope, 'wrong-session')
     const raw = await this.call(scope.stamp, '/account/membership', 200)
     const data = membership(parse(raw, 16 * 1024))
+    const end = await this.verifyLogin(scope)
+    this.current(scope.stamp)
+    check(data.plan === end.account.plan)
+    return data
+  }
+
+  private async verifyLogin(scope: Scope) {
     const end = sessionInfo(parse(await this.call(scope.stamp, '/auth/me', 200)))
     this.current(scope.stamp)
     if (scope.session.account.id !== end.account.id || scope.session.csrf !== end.csrf) {
@@ -188,8 +207,40 @@ export class Server {
       this.invalidated()
       throw new Fault('wrong-session')
     }
-    check(data.plan === end.account.plan)
-    return data
+    return end
+  }
+
+  async files(policy: FilePolicy): Promise<Control> {
+    const scope = this.scope
+    check(scope, 'wrong-session')
+    const base = '/transfers'
+    const raw = await this.call(scope.stamp, base + '/capabilities', 200)
+    const links = targets(raw, scope.catalog, policy)
+    await this.verifyLogin(scope)
+    const current = () => this.current(scope.stamp)
+    current()
+    return control(
+      links,
+      policy,
+      (suffix, expected, method, body, key) =>
+        this.call(
+          scope.stamp,
+          base + suffix,
+          expected,
+          method,
+          body,
+          key ? { 'Idempotency-Key': key } : {},
+        ),
+      current,
+      (stop) => {
+        current()
+        this.fileTasks.add(stop)
+        return () => {
+          this.fileTasks.delete(stop)
+        }
+      },
+      this.id,
+    )
   }
 
   authority(deviceId: string): Authority {
