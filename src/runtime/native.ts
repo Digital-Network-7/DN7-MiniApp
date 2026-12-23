@@ -1,5 +1,6 @@
 import { decode, FRAME, JSON_BYTES, length } from '../core/binary'
 import { check, Fault } from '../core/fault'
+import { MAX_HOST_KEY_BYTES } from '../core/hostkeys'
 import { uuid } from '../core/json'
 import type { Http, NewId, Request, Response } from '../core/server'
 import type { Clock, Connection, Events, Frame } from '../core/terminal'
@@ -67,16 +68,27 @@ function header(headers: Record<string, string>, key: string) {
   return value
 }
 
-function response(value: Reply): Response {
+function response(value: Reply, keys: boolean): Response {
   const status = value.statusCode
   check(Number.isInteger(status) && status >= 100 && status < 600)
-  if (status === 204 || status >= 400) return { status, body: '' }
-  check(status >= 200 && status < 300)
+  const missing = keys && status === 404
+  if (status === 204 || (status >= 400 && !missing)) return { status, body: '' }
+  check((status >= 200 && status < 300) || missing)
   check(
     header(value.header, 'content-type')?.split(';')[0]?.trim().toLowerCase() === 'application/json',
   )
-  check(value.data instanceof ArrayBuffer && value.data.byteLength <= 512 * 1024)
-  return { status, body: decode(new Uint8Array(value.data)) }
+  check(
+    value.data instanceof ArrayBuffer &&
+      value.data.byteLength <= (keys ? MAX_HOST_KEY_BYTES : 512 * 1024),
+  )
+  const body = decode(new Uint8Array(value.data))
+  if (!keys) return { status, body }
+  return {
+    status,
+    body,
+    etag: header(value.header, 'etag'),
+    cacheControl: header(value.header, 'cache-control'),
+  }
 }
 
 function fresh(data: ArrayBuffer): string {
@@ -304,7 +316,7 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
             if (finished) return
             close()
             try {
-              resolve(response(value))
+              resolve(response(value, request.path.startsWith('/api/v1/host-keys/')))
             } catch {
               reject(new Fault())
             }

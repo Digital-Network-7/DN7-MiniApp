@@ -349,3 +349,41 @@ test('a broken listener registration detaches the already installed callbacks', 
   client.release()
   assert.equal(count, 1)
 })
+test('host key replies retain original bytes, 404 evidence and unique validators only for that endpoint', async () => {
+  const request = { ...get, path: '/api/v1/host-keys/00000000-0000-4000-8000-000000000001' }
+  const header = { 'Content-Type': 'application/json', eTaG: '"7"', 'CACHE-CONTROL': 'no-store' }
+  const full = '{"a":0,"a":1}'.padEnd(4096)
+  const good = { statusCode: 200, data: bytes(full), header }
+  let result = good
+  const time = clock()
+  const client = adapter.native(
+    {
+      request(req) {
+        req.success(result)
+      },
+    },
+    settings,
+    time,
+  )
+  assert.deepEqual(await client.http(request), {
+    status: 200,
+    body: full,
+    etag: '"7"',
+    cacheControl: 'no-store',
+  })
+  result = reply({ error: { code: 'not_found' } }, 404)
+  assert.equal((await client.http(request)).body, '{"error":{"code":"not_found"}}')
+  assert.equal((await client.http(get)).body, '')
+  for (const bad of [
+    { ...good, data: bytes(full + ' ') },
+    { ...good, data: bytes('界'.repeat(1366)) },
+    { ...good, data: Uint8Array.of(0xc0, 0x80).buffer },
+    { ...good, header: { ...header, ETag: '"7"' } },
+    { ...good, header: { ...header, 'Cache-Control': 'public' } },
+    { ...good, statusCode: 404, header: { 'Content-Type': 'text/html' } },
+  ]) {
+    result = bad
+    await assert.rejects(client.http(request), { problem: 'invalid' })
+  }
+  assert.equal(time.pending(), 0)
+})

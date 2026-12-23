@@ -11,6 +11,7 @@ import {
 } from './assets'
 import { length } from './binary'
 import { check, Fault } from './fault'
+import { binding, HostKeys, type ALabels, type History } from './hostkeys'
 import { Inventory } from './inventory'
 import { membership } from './membership'
 import { snippet, MAX_SNIPPETS, type Shelf, type Snippet } from './snippets'
@@ -28,6 +29,8 @@ export interface Request {
 export interface Response {
   status: number
   body: string
+  etag?: string
+  cacheControl?: string
 }
 export type Http = (request: Request) => Promise<Response>
 export type NewId = () => Promise<string>
@@ -84,6 +87,8 @@ interface Scope {
 // CSRF values are exposed in the view model or copied into Relay traffic.
 export class Server {
   private stamp = 0
+  private owner = ''
+  private readonly observations = new Map<string, History>()
   private readonly fileTasks = new Set<() => void>()
   private scope: Scope | undefined
 
@@ -92,6 +97,7 @@ export class Server {
     private readonly permits: Policy,
     private readonly id: NewId,
     private readonly invalidated: () => void = () => {},
+    private readonly idna?: ALabels,
   ) {}
 
   clear() {
@@ -111,14 +117,13 @@ export class Server {
     check(stamp === this.stamp, 'wrong-session')
   }
 
-  private async call(
+  private async exchange(
     stamp: number,
     path: string,
-    expected: number,
     method: Request['method'] = 'GET',
     body?: string,
     extra: Record<string, string> = {},
-  ): Promise<string> {
+  ): Promise<Response> {
     this.current(stamp)
     const headers: Record<string, string> = { Accept: 'application/json', ...extra }
     if (method !== 'GET') {
@@ -141,11 +146,27 @@ export class Server {
       throw new TransportLoss()
     }
     this.current(stamp)
-    if (result.status === 401 || (method === 'PUT' && result.status === 403)) {
+    if (
+      result.status === 401 ||
+      ((method === 'PUT' || path.startsWith('/host-keys/')) && result.status === 403)
+    ) {
       this.clear()
       this.invalidated()
       throw new Fault('wrong-session')
     }
+    return result
+  }
+
+  private async call(
+    stamp: number,
+    path: string,
+    expected: number,
+    method: Request['method'] = 'GET',
+    body?: string,
+    extra: Record<string, string> = {},
+  ): Promise<string> {
+    const result = await this.exchange(stamp, path, method, body, extra)
+    this.current(stamp)
     if (method === 'PUT') {
       if (result.status === 400) throw new Fault('invalid')
       if ([404, 409, 412, 428].includes(result.status)) throw new Fault('conflict')
@@ -198,8 +219,47 @@ export class Server {
       agents: reported.items,
       agentEnabled: reported.enabled,
     }
+    if (this.owner !== end.account.id) {
+      this.observations.clear()
+      this.owner = end.account.id
+    }
     this.scope = { stamp, session: end, catalog }
     return catalog
+  }
+
+  private keys(scope: Scope, deviceId: string) {
+    this.current(scope.stamp)
+    const device = binding(scope.catalog, deviceId)
+    const path = '/host-keys/' + device.device_id
+    return new HostKeys(
+      device,
+      this.observations,
+      {
+        current: () => this.current(scope.stamp),
+        verify: async () => {
+          await this.verifyLogin(scope)
+        },
+        read: () => this.exchange(scope.stamp, path),
+        write: (version, body) => {
+          check(scope.editing, 'closed')
+          return this.exchange(scope.stamp, path, 'PUT', body, { 'If-Match': '"' + version + '"' })
+        },
+        close: () => {
+          if (this.stamp === scope.stamp) this.clear()
+        },
+      },
+      this.idna,
+    )
+  }
+
+  hostKeys(deviceId: string) {
+    const before = this.scope
+    check(before, 'wrong-session')
+    check(!before.editing, 'closed')
+    binding(before.catalog, deviceId)
+    this.clear()
+    this.scope = { ...before, stamp: this.stamp, editing: true }
+    return this.keys(this.scope, deviceId)
   }
 
   // Rotate the local generation on entry. A cached connection capability
@@ -324,6 +384,7 @@ export class Server {
         }
       },
       this.id,
+      (deviceId) => this.keys(scope, deviceId).authorize(),
     )
   }
 
@@ -342,6 +403,10 @@ export class Server {
       endpoint,
       revoke,
       issue: async (dimensions, active) => {
+        check(active(), 'closed')
+        const eligible = await this.keys(scope, device_id).authorize()
+        this.current(scope.stamp)
+        check(active(), 'closed')
         const key = uuid(await this.id())
         const body = JSON.stringify(
           request(
@@ -356,6 +421,7 @@ export class Server {
         const send = (suffix: string, expected: number, replace = false) => {
           check(active(), 'closed')
           this.current(scope.stamp)
+          eligible()
           return this.call(scope.stamp, SESSIONS + suffix, expected, 'POST', body, {
             'Idempotency-Key': key,
             ...(replace ? { 'X-Ticket-Generation': '1' } : {}),

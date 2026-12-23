@@ -28,7 +28,9 @@ export function loopback(base, cookie) {
     const data = await response.arrayBuffer()
     return {
       status: response.status,
-      body: Buffer.from(data).toString('utf8'),
+      body: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data),
+      etag: response.headers.get('etag') ?? '',
+      cacheControl: response.headers.get('cache-control') ?? '',
       data,
       type: response.headers.get('content-type'),
     }
@@ -50,7 +52,11 @@ export function createPage(accountTransport) {
           options.success({
             statusCode: response.status,
             data: response.data,
-            header: { 'Content-Type': response.type },
+            header: {
+              'Content-Type': response.type,
+              ETag: response.etag,
+              'Cache-Control': response.cacheControl,
+            },
           }),
         options.fail,
       )

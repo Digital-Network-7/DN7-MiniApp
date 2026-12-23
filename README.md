@@ -26,6 +26,16 @@ Review the normalized values and affected references before saving. The [update 
 
 A conflicting revision preserves the draft for inspection. A lost result offers a read-only check without issuing another PUT. Returning from the editor reloads the catalog and connection permissions. Explicit discard, a changed account or backgrounding clears the draft. If a request was already sent, reload to check its outcome. Do not place passwords or keys in public metadata.
 
+## SSH host key review
+
+The [portable controller](src/core/hostkeys.ts) reads only a selected SSH host. Compare its entire Ed25519 SHA-256 fingerprint with a trusted source independent of DN7. The operator supplied the proposal. Relay still verifies the actual key before requesting credentials. A changed proposal includes the last accepted target. Check both host and identity IDs, versions, address and port.
+
+Use the exact displayed review to confirm a pending, changed or revoked key, or to withdraw a trusted key. A decision consumes that selection. The client verifies the signed-in account on both sides of the request and requires the strong, quoted review version in `If-Match`. A conflicting or lost reply requires a deliberate reread. The client never repeats the PUT, requests a ticket or opens a connection as part of that decision.
+
+Opening a review invalidates earlier access handles. Reload the catalog and request terminal or file access separately. Only an exact current trusted profile can pass the check for an enrolled device. An exact first `not_found` error preserves older operator assignments only when Server independently grants access. A later 404, rollback or conflicting revision fails closed. Private in-memory observations remain across reloads for the current owner and are cleared on account change. There is no persistent trust store.
+
+The original UTF-8 body is limited to 4096 bytes. Duplicate fields, noncanonical targets, weak or conflicting validators and mismatched replies fail validation. DNS A-labels require an injected IDNA validator such as the [Node test adapter](scripts/destinations.mjs). The disconnected native build rejects them without that support.
+
 ## Personal snippets
 
 Open **快捷指令** in an active terminal with an empty draft and Ctrl released. [The selector](src/runtime/snippets.ts) reads the account library on demand, shows eight names per page and searches by name. Choose **查看** to review the full command, host, port and identity. Confirm within 30 seconds to fill the local input. The client rechecks the record, revision and current login before filling. A changed record, hidden page, lost session or expired review clears the selection.
@@ -52,6 +62,8 @@ npm test
 ```
 
 The [contract tests](tests/wire.test.mjs) run the original language-neutral Core examples and negative cases for the mobile client directions. Refresh the [fixtures](tests/fixtures/terminal-v1.json) with `npm run sync:core -- ../DN7-Core`. The script checks the terminal release candidate commit and its ancestry to Transfer V1 `12da7398`. The [65 file fixtures](tests/fixtures/transfer-v1.json) preserve the original request, grant, status and directory JSON used by the Web App.
+
+The same command checks ancestry through Core `00cd1a50` and refreshes the [94 SSH host key fixtures](tests/fixtures/host-keys-v1.json). [Tests](tests/host-keys.test.mjs) read the original entities in both review and decision roles.
 
 ## File task authorization
 

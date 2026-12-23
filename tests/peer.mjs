@@ -13,6 +13,8 @@ export function peer(custom = () => undefined) {
     const result = custom(request)
     if (result !== undefined) return result
     switch (request.path) {
+      case '/api/v1/host-keys/' + host.id:
+        return response({ error: { code: 'not_found' } }, 404)
       case '/api/v1/auth/me':
         return response(user)
       case '/api/v1/devices':

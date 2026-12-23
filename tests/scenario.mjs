@@ -29,6 +29,7 @@ export function scenario({ configured = true, respond, manual = false } = {}) {
       const result =
         custom ??
         {
+          ['host-keys/' + host.id]: reply({ error: { code: 'not_found' } }, 404),
           'auth/me': reply(user),
           devices: reply({ items: [host], next_cursor: null }),
           identities: reply({ items: [identity], next_cursor: null }),

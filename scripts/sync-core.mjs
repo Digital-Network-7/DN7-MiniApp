@@ -44,3 +44,18 @@ writeFileSync(
   JSON.stringify({ commit: transferCommit, cases: transferCases }, null, 2) + '\n',
 )
 console.log('Synced', transferCases.length, 'Core transfer fixtures')
+const keysCommit = '00cd1a5065a03ba2d239b822fb4b5f70b7d96e6e94cf2848f78c0d706016b8fd'
+const keysPath = 'contracts/host-keys/v1/fixtures/'
+git('merge-base', '--is-ancestor', transferCommit, keysCommit)
+const keysCases = []
+for (const file of git('ls-tree', '-r', '--name-only', keysCommit, keysPath).trim().split('\n')) {
+  const [kind, name] = file.slice(keysPath.length).split('/')
+  if (!name.endsWith('.json')) continue
+  keysCases.push({ kind, name, raw: git('show', keysCommit + ':' + file) })
+}
+if (keysCases.length !== 94) throw new Error('Unexpected Host Keys V1 fixtures')
+writeFileSync(
+  new URL('../tests/fixtures/host-keys-v1.json', import.meta.url),
+  JSON.stringify({ commit: keysCommit, cases: keysCases }, null, 2) + '\n',
+)
+console.log('Synced', keysCases.length, 'Core host key fixtures')

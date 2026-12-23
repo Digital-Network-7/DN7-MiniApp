@@ -81,3 +81,15 @@ export function transferPolicy(origin, files) {
   }
   return Object.freeze({ canonical: validFileOrigin, permits: (value) => allowed.has(value) })
 }
+// IDNA A-label support stays outside the dependency-free native bundle.
+export function validALabels(host) {
+  return (
+    toASCII(host, {
+      useSTD3ASCIIRules: true,
+      checkHyphens: false,
+      checkBidi: true,
+      checkJoiners: true,
+      verifyDNSLength: true,
+    }) === host
+  )
+}

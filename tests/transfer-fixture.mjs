@@ -56,6 +56,7 @@ export async function peer(custom = () => undefined, options = {}) {
       const reply = custom(path, request)
       if (reply !== undefined) return reply
       if (session[path]) return result(session[path])
+      if (path === 'host-keys/' + host.id) return result({ error: { code: 'not_found' } }, 404)
       if (path === 'transfers') return result(grant(JSON.parse(request.body).operation), 201)
       throw new Error('unexpected server route')
     },

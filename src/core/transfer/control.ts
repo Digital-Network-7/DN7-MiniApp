@@ -51,6 +51,7 @@ export function control(
   current: () => void,
   watch: Invalidate,
   newId: () => Promise<string>,
+  authorize: (deviceId: string) => Promise<() => void>,
 ): Control {
   return Object.freeze({
     targets,
@@ -60,9 +61,12 @@ export function control(
       const target = targets.find((item) => item.device_id === request.device_id)
       check(target, 'denied')
       allowed(request, target, policy)
+      const eligible = await authorize(request.device_id)
+      current()
       const body = JSON.stringify(request)
       const key = uuid(await newId())
       current()
+      eligible()
 
       let attempted = false
       let settled = false
@@ -114,6 +118,7 @@ export function control(
           allowed(request, target, policy)
           attempted = true
           try {
+            eligible()
             const data = issued(await send('', 201, 'POST', body, key), policy)
             current()
             check(
@@ -133,6 +138,7 @@ export function control(
         },
         consume(now: number) {
           current()
+          eligible()
           const data = grant
           grant = undefined
           check(data && !cancellation && !latest, 'closed')

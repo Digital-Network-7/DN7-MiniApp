@@ -1,0 +1,475 @@
+{
+  "commit": "00cd1a5065a03ba2d239b822fb4b5f70b7d96e6e94cf2848f78c0d706016b8fd",
+  "cases": [
+    {
+      "kind": "invalid",
+      "name": "decision.action-object.json",
+      "raw": "{\n  \"action\": {\n    \"confirm\": null\n  },\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.action-unknown.json",
+      "raw": "{\n  \"action\": \"auto\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.algorithm-0.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-rsa\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.algorithm-1.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519 \",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.algorithm-2.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": null,\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.boolean.json",
+      "raw": "{\n  \"action\": true,\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_id-0.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9A3203A7-8420-4A98-A97B-812B41BD5D19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_id-1.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"67be28c3-54e3-1967-b913-5a9741ff43a5\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_id-2.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"00\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_id-3.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": null,\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_version-0.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 0,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_version-1.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": -1,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_version-2.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 9007199254740992,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_version-3.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": \"4\",\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.device_version-4.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 1.01,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.duplicate-action.json",
+      "raw": "{\"action\":\"revoke\",\"action\":\"confirm\",\"target\":{\"device_id\":\"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\"device_version\":4,\"identity_id\":\"67be28c3-54e3-4967-b913-5a9741ff43a5\",\"identity_version\":1,\"host\":\"ssh.example.invalid\",\"port\":22,\"algorithm\":\"ssh-ed25519\",\"fingerprint\":\"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.duplicate-identity.json",
+      "raw": "{\"action\":\"confirm\",\"target\":{\"device_id\":\"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\"device_version\":4,\"identity_id\":\"67be28c3-54e3-4967-b913-5a9741ff43a5\",\"identity_version\":2,\"identity_version\":1,\"host\":\"ssh.example.invalid\",\"port\":22,\"algorithm\":\"ssh-ed25519\",\"fingerprint\":\"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.duplicate-port.json",
+      "raw": "{\"action\":\"confirm\",\"target\":{\"device_id\":\"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\"device_version\":4,\"identity_id\":\"67be28c3-54e3-4967-b913-5a9741ff43a5\",\"identity_version\":1,\"host\":\"ssh.example.invalid\",\"port\":23,\"p\\u006frt\":22,\"algorithm\":\"ssh-ed25519\",\"fingerprint\":\"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.exponent.json",
+      "raw": "{\"action\":\"confirm\",\"target\":{\"device_id\":\"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\"device_version\":4,\"identity_id\":\"67be28c3-54e3-4967-b913-5a9741ff43a5\",\"identity_version\":1,\"host\":\"ssh.example.invalid\",\"port\":22e0,\"algorithm\":\"ssh-ed25519\",\"fingerprint\":\"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.extra-target.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n    \"ticket\": \"redacted\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.extra.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"password\": \"redacted\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.fingerprint-0.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.fingerprint-1.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.fingerprint-2.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.fingerprint-3.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.fingerprint-4.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA-A\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.fingerprint-5.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": null\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.fingerprint-6.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": true\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.fingerprint-7.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\\n\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-0.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"127.1\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-1.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"0177.0.0.1\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-10.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"-x.example\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-11.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"x-.example\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-12.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"0x7f000001\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-13.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"a.123\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-14.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"a/体\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-15.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss.example\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-16.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"\\nkept\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-17.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"foo\\u0000.example\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-18.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"a.0x\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-19.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"a.0xA1\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-2.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"UP.Example\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-20.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"xn--.example\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-21.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"host.example‮\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-3.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"[::1]\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-4.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"2001:0db8::1\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-5.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"::ffff:c000:201\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-6.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"example.\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-7.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"a..b\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-8.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"u@a.example\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.host-9.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"a:22\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.identity_id-0.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.identity_id-1.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-c913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.identity_id-2.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": [\n      \"67be28c3-54e3-4967-b913-5a9741ff43a5\"\n    ],\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.identity_version-0.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": -1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.identity_version-1.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": null,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.identity_version-2.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 9007199254740992,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.missing-field.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.nested-array.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": [\n    \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    4,\n    \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    1,\n    \"ssh.example.invalid\",\n    22,\n    \"ssh-ed25519\",\n    \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  ]\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.null.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": null\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.port-0.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 0,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.port-1.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 65536,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.port-2.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": -1,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.port-3.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": \"22\",\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "decision.top-array.json",
+      "raw": "[\n  \"confirm\",\n  {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n]\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.array-previous.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"changed\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": [\n    \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    4,\n    \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    1,\n    \"ssh.example.invalid\",\n    22,\n    \"ssh-ed25519\",\n    \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  ]\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.bad-previous.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"changed\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 0,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.duplicate-previous.json",
+      "raw": "{\"version\":1,\"state\":\"pending\",\"source\":\"operator\",\"target\":{\"device_id\":\"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\"device_version\":4,\"identity_id\":\"67be28c3-54e3-4967-b913-5a9741ff43a5\",\"identity_version\":1,\"host\":\"ssh.example.invalid\",\"port\":22,\"algorithm\":\"ssh-ed25519\",\"fingerprint\":\"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"},\"previous\":null,\"previous\":null}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.duplicate-state.json",
+      "raw": "{\"version\":1,\"state\":\"trusted\",\"state\":\"pending\",\"source\":\"operator\",\"target\":{\"device_id\":\"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\"device_version\":4,\"identity_id\":\"67be28c3-54e3-4967-b913-5a9741ff43a5\",\"identity_version\":1,\"host\":\"ssh.example.invalid\",\"port\":22,\"algorithm\":\"ssh-ed25519\",\"fingerprint\":\"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"},\"previous\":null}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.extra.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null,\n  \"code\": \"ok\"\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.float.json",
+      "raw": "{\"version\":1.0,\"state\":\"pending\",\"source\":\"operator\",\"target\":{\"device_id\":\"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\"device_version\":4,\"identity_id\":\"67be28c3-54e3-4967-b913-5a9741ff43a5\",\"identity_version\":1,\"host\":\"ssh.example.invalid\",\"port\":22,\"algorithm\":\"ssh-ed25519\",\"fingerprint\":\"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"},\"previous\":null}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.missing-comparison.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"changed\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.missing-previous.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.other-device.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"changed\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": {\n    \"device_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.same.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"changed\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.stale-source.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": null,\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.state-object.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": {\n    \"pending\": null\n  },\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.top-array.json",
+      "raw": "[\n  1,\n  \"pending\",\n  \"operator\",\n  {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  null\n]\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.unexpected-previous.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 23,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.unsupported-source.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": \"observed\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.unsupported-state.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"allowed\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.version-large.json",
+      "raw": "{\n  \"version\": 9007199254740992,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "invalid",
+      "name": "review.version-zero.json",
+      "raw": "{\n  \"version\": 0,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "decision.boundary.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 9007199254740991,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 9007199254740991,\n    \"host\": \"xn--fsq.example\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "decision.confirm.json",
+      "raw": "{\n  \"action\": \"confirm\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "decision.revoke.json",
+      "raw": "{\n  \"action\": \"revoke\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "review.changed-identity.json",
+      "raw": "{\n  \"version\": 5,\n  \"state\": \"changed\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 2,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "review.changed.json",
+      "raw": "{\n  \"version\": 4,\n  \"state\": \"changed\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBE\"\n  },\n  \"previous\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  }\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "review.ipv4.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"127.0.0.1\",\n    \"port\": 65535,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "review.ipv6.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"2001:db8::5\",\n    \"port\": 1,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "review.mapped.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"::ffff:192.0.2.1\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "review.pending.json",
+      "raw": "{\n  \"version\": 1,\n  \"state\": \"pending\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "review.revoked.json",
+      "raw": "{\n  \"version\": 3,\n  \"state\": \"revoked\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    },
+    {
+      "kind": "valid",
+      "name": "review.trusted.json",
+      "raw": "{\n  \"version\": 2,\n  \"state\": \"trusted\",\n  \"source\": \"operator\",\n  \"target\": {\n    \"device_id\": \"9a3203a7-8420-4a98-a97b-812b41bd5d19\",\n    \"device_version\": 4,\n    \"identity_id\": \"67be28c3-54e3-4967-b913-5a9741ff43a5\",\n    \"identity_version\": 1,\n    \"host\": \"ssh.example.invalid\",\n    \"port\": 22,\n    \"algorithm\": \"ssh-ed25519\",\n    \"fingerprint\": \"SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n  },\n  \"previous\": null\n}\n"
+    }
+  ]
+}
