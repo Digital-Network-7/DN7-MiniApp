@@ -45,6 +45,8 @@ The [contract tests](tests/wire.test.mjs) run the original language-neutral Core
 
 The [wire tests](tests/transfer-wire.test.mjs) cover UTF-8 path bounds, canonical origins, exact byte counters and monotone reports. The [control tests](tests/transfer-control.test.mjs) exercise loss, revocation and login changes. The native page cannot start file tasks. It still needs verified private storage, strict redirect and credential isolation, and real-device acceptance.
 
+The portable [task owner](src/core/transfer/task.ts) supports a single directory listing, download or create-only upload per intent. The [streaming port](src/core/transfer/data.ts) reads at most 64 KiB at a time. It checks exact length and EOF, withholds the final upload block until the selected source ends, and publishes a staged download only after Server confirms delivery. Upload progress counts confirmed bytes. A lost PUT response triggers a status check. When the result stays ambiguous, retain the task ID and avoid repeating the write. Local conflicts, unresolved publication and incomplete cleanup are separate outcomes.
+
 ## Native bundle
 
 `npm run build` writes the native sources to `dist/` in disconnected mode. This remains the default even if a local configuration exists. [Page tests](tests/page.test.mjs) use injected render and transport callbacks. They verify completion-based flow control, shutdown, stale callbacks, revocation and account isolation without opening a platform runtime.
@@ -85,9 +87,19 @@ The [test adapter](scripts/terminal-fixture.mjs) starts a fresh laboratory, uses
 
 Four real sessions cover a 42 × 22 PTY, split Unicode, Ctrl+C, 1 MiB of output, exit code 7, loss of one issuance response, a single ticket replacement, owner revocation, background release and logout during an active session. The Node adapter simulates screen completion and the lost HTTP response. WeChat and its device APIs remain untested.
 
+## Local SFTP check
+
+Run the [file test](scripts/test-files.mjs) with the terminal laboratory above and an installed OpenSSH `sftp-server`. Leave additional loopback ports 17445, 18445 and 19091 free. The verified combination uses Server `503b5f2` and Relay `2ea70fd`, built with the Relay lab binaries from the same revision.
+
+```sh
+npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
+```
+
+The [Node-only adapter](scripts/file-fixture.mjs) checks the dedicated TLS trust root and exact leaf certificate. The suite covers a UTF-8 directory and file, empty files, a 1 MiB + 17 byte round trip, remote and local name conflicts, owner cancellation and logout. It simulates loss of a real PUT reply and truncation after a real download. All local staging occurs in a disposable directory. This check exercises the portable task owner with real Server, Relay and OpenSSH processes. Platform file pickers and storage remain unverified.
+
 ## Remaining scope
 
-The page and transport still need a verified platform sign-in and real-device acceptance. Saved commands, full terminal emulation and authorized SFTP browsing and editing remain planned.
+The page and transport still need a verified platform sign-in and real-device acceptance. Saved commands, full terminal emulation, a native SFTP browser and editing remain planned.
 
 ## Related projects
 

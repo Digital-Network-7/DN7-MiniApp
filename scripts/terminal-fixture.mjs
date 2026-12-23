@@ -34,7 +34,7 @@ async function readPrivate(path, directory = false) {
   return readFile(path)
 }
 
-async function details(line) {
+async function details(line, files) {
   const prefix = 'DN7_TEST_DIR='
   verify(line?.startsWith(prefix), 'fixture startup')
   const dir = line.slice(prefix.length)
@@ -59,10 +59,19 @@ async function details(line) {
   )
   const authority = await readPrivate(join(dir, 'web-ca.der'))
   const leaf = await readPrivate(join(dir, 'terminal.der'))
-  return { account, ca: new X509Certificate(authority).toString(), leaf, dir }
+  let transfer
+  if (files) {
+    verify(account.transfer_origin === 'https://127.0.0.1:17445', 'unexpected file role')
+    transfer = {
+      origin: account.transfer_origin,
+      ca: new X509Certificate(await readPrivate(join(dir, 'transfer-ca.der'))).toString(),
+      leaf: await readPrivate(join(dir, 'transfer.der')),
+    }
+  }
+  return { account, ca: new X509Certificate(authority).toString(), leaf, dir, transfer }
 }
 
-export async function runFixture(args, exercise) {
+export async function runFixture(args, exercise, { files = false } = {}) {
   verify(
     process.getuid?.() > 0 && args.length === 3,
     'supply integrated.py, dn7-server and the Relay binary directory',
@@ -72,9 +81,13 @@ export async function runFixture(args, exercise) {
     basename(script) === 'integrated.py' && basename(server) === 'dn7-server',
     'expected local fixture executables',
   )
-  const child = spawn('python3', ['-B', script, '--server', server, '--bin-dir', bin], {
-    stdio: ['ignore', 'pipe', 'ignore'],
-  })
+  const child = spawn(
+    'python3',
+    ['-B', script, '--server', server, '--bin-dir', bin, ...(files ? ['--files'] : [])],
+    {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    },
+  )
   const lines = createInterface({ input: child.stdout })
   let running = true
   const shutdown = () => {
@@ -90,8 +103,8 @@ export async function runFixture(args, exercise) {
       once(lines, 'line', { signal: AbortSignal.timeout(26000) }),
       once(child, 'exit').then(() => [null]),
     ])
-    fixture = await details(line)
-    await exercise(await connect(fixture, live))
+    fixture = await details(line, files)
+    await exercise(await connect(fixture, live), fixture.transfer)
   } finally {
     lines.close()
     if (child.pid && child.exitCode === null && child.signalCode === null) {

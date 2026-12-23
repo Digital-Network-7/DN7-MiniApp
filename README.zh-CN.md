@@ -45,6 +45,8 @@ npm test
 
 [协议测试](tests/transfer-wire.test.mjs)验证 UTF-8 路径、地址规范、精确字节数与状态单调性。[授权测试](tests/transfer-control.test.mjs)覆盖响应丢失、撤权与登录切换。原生界面没有文件操作入口，仍需验证平台的私有存储、重定向限制、凭据隔离和真机行为。
 
+[可移植任务控制器](src/core/transfer/task.ts)支持目录列表、下载和仅限新建的上传，每份授权只执行一次操作。[流式接口](src/core/transfer/data.ts)每块至多 64 KiB，核对精确长度与文件结束标记后才发送上传的最后一块。下载先写入独立暂存区，Server 确认完整交付后才能发布。上传进度以服务端确认的字节数为准。PUT 响应丢失后只查状态，结果未明时保留任务标识，避免重复写入。本机同名冲突、发布结果未知和清理未完成分别报告。
+
 ## 原生构建
 
 `npm run build` 将原生应用代码生成到 `dist/`。即使存在本地配置，默认构建依旧关闭网络。[页面测试](tests/page.test.mjs)通过注入渲染与传输回调，离线验证渲染完成后的流量回执、关闭、过期回调、撤销和账户隔离。
@@ -85,9 +87,19 @@ npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/targ
 
 四次真实会话覆盖 42 × 22 PTY、分段中文、Ctrl+C、1 MiB 输出、退出码 7、票据签发结果丢失后的单次替换、持有人撤销、切后台释放和在线登出。Node 适配器模拟屏幕更新完成回调与一次 HTTP 响应丢失，微信环境与真机接口仍未验证。
 
+## 本机 SFTP 验证
+
+[文件联调脚本](scripts/test-files.mjs)复用前述终端环境，另需安装 OpenSSH 的 `sftp-server`，并预留回环端口 17445、18445、19091。已验证的组合为 Server `503b5f2`、Relay `2ea70fd`，Relay 联调工具与二进制取自同一次提交。
+
+```sh
+npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
+```
+
+[Node 测试适配器](scripts/file-fixture.mjs)核对文件角色的独立信任根与叶证书原文。测试覆盖中文目录与文件、空文件、1 MiB 加 17 字节完整往返、远端与本机同名保护、持有人取消和登出，并对真实响应模拟 PUT 回执丢失与下载尾部截断。所有本机写入均在临时目录内完成。本项验证可移植任务控制器与真实 Server、Relay、OpenSSH 的配合，平台文件选择器和存储接口仍未验证。
+
 ## 后续范围
 
-页面与传输层仍需完成平台安全登录和真机验收。已保存命令、完整终端模拟、授权 SFTP 浏览及编辑保留在后续计划中。
+页面与传输层仍需完成平台安全登录和真机验收。已保存命令、完整终端模拟、原生 SFTP 浏览及编辑保留在后续计划中。
 
 ## 相关项目
 
