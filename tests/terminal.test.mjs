@@ -179,6 +179,48 @@ test('receipt waits for actual display completion then counts raw UTF-8 bytes', 
   assert.equal(JSON.parse(log.frames[3]).type, 'session.close')
   assert.equal(time.pending(), 0)
 })
+test('Relay may use acknowledged bytes before the native send callback returns', async () => {
+  for (const ending of ['accepted', 'overflow', 'failed']) {
+    const hold = waitable()
+    const { client, log, time } = await active({
+      write: (frame) =>
+        typeof frame === 'string' && JSON.parse(frame).type === 'terminal.ack'
+          ? hold.promise
+          : undefined,
+    })
+    const frame = new Uint8Array(binary.FRAME)
+    log.events.message(frame)
+    log.events.message(frame)
+    await tick()
+    assert.equal(JSON.parse(log.frames[1]).payload.consumed_bytes, '65536')
+    // The peer has our first receipt but local write completion is delayed.
+    for (let i = 0; i < 8; i++) log.events.message(frame)
+    await tick()
+    assert.equal(client.state().kind, 'active')
+    assert.equal(log.frames.length, 2)
+    if (ending === 'overflow') {
+      // Another receipt is queued behind the pending native write. Its
+      // credit cannot be spent until it is actually passed to the socket.
+      log.events.message(Uint8Array.of(1))
+      assert.deepEqual(client.state(), { kind: 'failed', issue: 'overloaded' })
+    }
+    if (ending === 'failed') hold.reject(new Error('send failed'))
+    else hold.resolve()
+    await tick()
+    if (ending === 'accepted') {
+      assert.equal(JSON.parse(log.frames[2]).payload.consumed_bytes, '327680')
+      assert.equal(client.state().kind, 'active')
+      client.close()
+    } else {
+      if (ending === 'failed')
+        assert.deepEqual(client.state(), { kind: 'failed', issue: 'interrupted' })
+      assert.equal(log.frames.length, 2)
+    }
+    assert.deepEqual(log.revoked, [ids[0]])
+    assert.equal(time.pending(), 0)
+  }
+})
+
 test('revoke preempts a blocked presenter and stops stale input immediately', async () => {
   const hold = waitable()
   const { client, log, time } = await active({ render: () => hold.promise })

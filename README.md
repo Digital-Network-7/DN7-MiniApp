@@ -53,6 +53,18 @@ With an Agent-aware DN7 Server executable, run the [integration test](scripts/te
 npm run test:server -- ../DN7-Server/target/debug/dn7-server
 ```
 
+## Local terminal check
+
+An optional [Node integration test](scripts/test-terminal.mjs) connects the page controller to the real [Relay laboratory](https://github.com/Digital-Network-7/DN7-Relay/tree/main/tools/lab). Use a local Agent-aware Server and the Relay binaries built with the lab tools. Run as an unprivileged user on Linux or macOS with Python 3 and OpenSSH server installed. The laboratory needs the loopback ports 18700, 17443, 18443, 19090 and 19443 free.
+
+```sh
+npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
+```
+
+The [test adapter](scripts/terminal-fixture.mjs) starts a fresh laboratory, uses its temporary account and verifies both its private trust root and exact Relay certificate. Only loopback destinations are accepted. The OpenSSH daemon runs a fixed test program. The launcher removes the private test directory on exit.
+
+Four real sessions cover a 42 × 22 PTY, split Unicode, Ctrl+C, 1 MiB of output, exit code 7, loss of one issuance response, a single ticket replacement, owner revocation, background release and logout during an active session. The Node adapter simulates screen completion and the lost HTTP response. WeChat and its device APIs remain untested.
+
 ## Remaining scope
 
 The page and transport still need a verified platform sign-in and real-device acceptance. Saved commands, full terminal emulation and authorized SFTP browsing and editing remain planned.

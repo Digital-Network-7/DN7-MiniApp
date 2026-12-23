@@ -53,6 +53,18 @@ npm test
 npm run test:server -- ../DN7-Server/target/debug/dn7-server
 ```
 
+## 本机终端验证
+
+可选的 [Node 集成测试](scripts/test-terminal.mjs)将页面控制器接入真实的 [Relay 测试环境](https://github.com/Digital-Network-7/DN7-Relay/tree/main/tools/lab)。需先构建支持 Agent 的本机 Server，以及含测试工具的 Relay 二进制。使用装有 Python 3 和 OpenSSH 服务端的 Linux 或 macOS 普通账户，保持回环端口 18700、17443、18443、19090、19443 空闲。
+
+```sh
+npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
+```
+
+[测试适配器](scripts/terminal-fixture.mjs)每次启动独立环境，使用临时账户，同时校验专用测试根和 Relay 证书原文。仅允许回环地址，OpenSSH 只能运行固定的测试程序。启动器退出时移除私有临时目录。
+
+四次真实会话覆盖 42 × 22 PTY、分段中文、Ctrl+C、1 MiB 输出、退出码 7、票据签发结果丢失后的单次替换、持有人撤销、切后台释放和在线登出。Node 适配器模拟屏幕更新完成回调与一次 HTTP 响应丢失，微信环境与真机接口仍未验证。
+
 ## 后续范围
 
 页面与传输层仍需完成平台安全登录和真机验收。已保存命令、完整终端模拟、授权 SFTP 浏览及编辑保留在后续计划中。

@@ -12,12 +12,14 @@
     "check": "tsc -p tsconfig.json --noEmit && prettier --check .",
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:server": "npm run build && node scripts/test-server.mjs",
+    "test:terminal": "npm run build && node scripts/test-terminal.mjs",
     "sync:core": "node scripts/sync-core.mjs",
     "format": "prettier --write ."
   },
   "devDependencies": {
     "prettier": "3.10.3",
     "tr46": "6.0.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "ws": "8.23.4"
   }
 }

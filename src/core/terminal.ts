@@ -36,7 +36,6 @@ interface Send {
   frame: Frame
   bytes: number
   resize?: boolean
-  acknowledged?: number
 }
 const MAX_ENTRIES = 1024
 const STALL = 15000
@@ -261,12 +260,16 @@ export class Terminal {
           payload: { consumed_bytes: this.consumed },
         }),
         bytes: 0,
-        acknowledged: this.credit,
       }
+      // The peer can receive a receipt and send more data before the native
+      // write callback returns. Grant credit once when dispatching, never
+      // while a prior write still blocks this receipt. A failed send closes
+      // the connection without retrying or reusing this accounting.
+      this.outstanding -= this.credit
       this.credit = 0
     } else item = this.pending.shift()
     if (!item) return
-    const { frame, bytes, acknowledged } = item
+    const { frame, bytes } = item
     this.writing = this.options.clock.after(STALL, () => this.fail('interrupted'))
     try {
       socket
@@ -276,7 +279,6 @@ export class Terminal {
           this.writing?.()
           this.writing = undefined
           this.inputBytes -= bytes
-          if (acknowledged !== undefined) this.outstanding -= acknowledged
           this.flush()
         })
         .catch(() => {
