@@ -116,7 +116,7 @@ function label(state: Phase) {
           return '申请结果待确认，请先检查会话状态'
         case 'overloaded':
         case 'terminal.slow_consumer':
-          return '终端响应超时，已断开'
+          return '终端数据积压或处理超时，已断开。请先核对远端状态。'
         case 'ssh.host_key_unknown':
         case 'ssh.host_key_changed':
           return '请先核实主机指纹'

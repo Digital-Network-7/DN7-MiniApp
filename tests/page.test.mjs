@@ -155,6 +155,22 @@ test('touch shortcuts and composed UTF-8 text send once, with no local echo or c
   page.onUnload()
 })
 
+test('a terminal stall can indicate backlog or timeout on either side', async () => {
+  const test = scenario()
+  const { page } = test
+  await page.onShow()
+  const socket = await connect(test)
+  socket.events.Message({
+    data: JSON.stringify({
+      v: 1,
+      type: 'error',
+      payload: { code: 'terminal.slow_consumer', fatal: true, retryable: false },
+    }),
+  })
+  assert.match(page.data.status, /积压.*超时/)
+  assert.equal(page.data.input, false)
+  page.onUnload()
+})
 test('cumulative acknowledgments follow native display callbacks, including split UTF-8', async () => {
   const test = scenario({ manual: true })
   const { page, time, rendered } = test
