@@ -1,5 +1,6 @@
 @import "./account.wxss";
 @import "./networks.wxss";
+@import "./monitor.wxss";
 @import "./editor.wxss";
 @import "./hostkeys.wxss";
 .shell { padding: 32rpx 32rpx 64rpx; }

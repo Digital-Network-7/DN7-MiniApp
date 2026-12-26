@@ -1,0 +1,98 @@
+<template name="monitor">
+  <view class="mon-page">
+    <text class="mon-kicker">AGENT · 历史与告警</text>
+    <text class="mon-title">{{mon.name}}</text>
+    <text wx:if="{{mon.busy}}" class="mon-caption">正在核对设备与记录…</text>
+    <text wx:if="{{mon.message}}" class="mon-feedback">{{mon.message}}</text>
+    <button wx:if="{{mon.mode === 'stale'}}" class="mon-refresh" data-action="reload" data-token="{{mon.token}}" bindtap="monitorAction">重新读取</button>
+    <block wx:if="{{mon.detail}}">
+      <form wx:if="{{mon.mode !== 'summary'}}" data-token="{{mon.token}}" bindsubmit="monitorSubmit">
+        <view class="mon-box">
+          <text class="mon-heading">{{mon.mode === 'enable' ? '开启历史与告警' : mon.mode === 'disable' ? '停止记录' : '调整告警阈值'}}</text>
+          <text wx:if="{{mon.mode === 'disable'}}" class="mon-caption">停止新增历史并结束当前告警。已有记录满七天后到期，实时采样仍由设备控制。</text>
+          <block wx:else>
+            <text wx:if="{{mon.mode === 'enable'}}" class="mon-caption">DN7 Server 将保存此安装的 CPU、内存、根磁盘与网络统计。采样和已结束的告警保留七天。</text>
+            <text wx:else class="mon-caption">修改规则会结束现有资源告警，按新阈值重新判断。</text>
+            <text class="mon-caption">输入 1 到 100 的整数。连续三次达到阈值时告警，连续两次低于阈值时恢复。90 秒无心跳或无采样会单独告警。</text>
+            <label class="mon-field">CPU (%)<input type="number" name="cpu" value="{{mon.detail.cpu}}" maxlength="3" aria-label="CPU 阈值百分比" /></label>
+            <label class="mon-field">内存 (%)<input type="number" name="memory" value="{{mon.detail.memory}}" maxlength="3" aria-label="内存阈值百分比" /></label>
+            <label class="mon-field">磁盘 (%)<input type="number" name="disk" value="{{mon.detail.disk}}" maxlength="3" aria-label="磁盘阈值百分比" /></label>
+          </block>
+          <checkbox-group name="confirm">
+            <label class="mon-consent"><checkbox value="yes" color="#1530ea" />{{mon.mode === 'disable' ? '确认停止记录并结束告警' : mon.mode === 'enable' ? '同意为此安装保存历史并启用告警' : '确认应用新阈值'}}</label>
+          </checkbox-group>
+          <view class="mon-actions">
+            <button data-token="{{mon.token}}" data-action="back" bindtap="monitorAction">取消</button>
+            <button class="mon-primary" form-type="submit">{{mon.mode === 'disable' ? '确认停止' : '保存设置'}}</button>
+          </view>
+        </view>
+      </form>
+      <block wx:else>
+        <view class="mon-box">
+          <view class="mon-row">
+            <text class="mon-heading">{{mon.detail.enabled ? '历史记录已开启' : '历史记录已关闭'}}</text>
+            <button class="mon-refresh" data-token="{{mon.token}}" data-action="reload" bindtap="monitorAction">刷新</button>
+          </view>
+          <text class="mon-caption">{{mon.detail.online ? '在线' : '离线'}} · 截至 {{mon.detail.asOf}} 北京时间</text>
+          <text class="mon-caption">最近采样 · {{mon.detail.sample}}</text>
+          <text wx:if="{{mon.detail.enabled}}" class="mon-caption">最近心跳 · {{mon.detail.heartbeat}}</text>
+          <text wx:if="{{mon.detail.enabled}}" class="mon-caption">阈值 · CPU {{mon.detail.cpu}}% · 内存 {{mon.detail.memory}}% · 磁盘 {{mon.detail.disk}}%</text>
+          <text wx:elif="{{!mon.detail.capable}}" class="mon-caption">请连接已开启本地采样的 Agent，再刷新核对。</text>
+          <view class="mon-actions">
+            <block wx:if="{{mon.detail.enabled}}">
+              <button data-token="{{mon.token}}" data-action="change" bindtap="monitorAction">调整阈值</button>
+              <button data-token="{{mon.token}}" data-action="disable" bindtap="monitorAction">停止记录</button>
+            </block>
+            <button wx:else class="mon-primary" disabled="{{!mon.detail.capable}}" data-token="{{mon.token}}" data-action="enable" bindtap="monitorAction">开启历史与告警</button>
+          </view>
+        </view>
+        <block wx:if="{{mon.detail.show}}">
+          <view class="mon-box" wx:if="{{mon.detail.enabled}}">
+            <text class="mon-heading">当前告警 · {{mon.detail.active.length}}</text>
+            <view class="mon-entry" wx:for="{{mon.detail.active}}" wx:key="key">
+              <text class="mon-warning">{{item.title}}</text>
+              <text wx:if="{{item.detail}}" class="mon-caption">{{item.detail}}</text>
+              <text class="mon-caption">{{item.range}} 起</text>
+            </view>
+            <text wx:if="{{mon.detail.interrupted}}" class="mon-caption">采样中断，须等待新数据确认此前的资源告警是否恢复。</text>
+          </view>
+          <view class="mon-box">
+            <text class="mon-heading">性能与流量</text>
+            <view class="mon-actions">
+              <button class="{{mon.detail.period === 'hour' ? 'mon-primary' : ''}}" data-token="{{mon.token}}" data-action="window" data-id="hour" bindtap="monitorAction">1 小时</button>
+              <button class="{{mon.detail.period === 'day' ? 'mon-primary' : ''}}" data-token="{{mon.token}}" data-action="window" data-id="day" bindtap="monitorAction">24 小时</button>
+              <button class="{{mon.detail.period === 'week' ? 'mon-primary' : ''}}" data-token="{{mon.token}}" data-action="window" data-id="week" bindtap="monitorAction">7 天</button>
+            </view>
+            <text class="mon-bytes">入站 · {{mon.detail.received}}</text>
+            <text class="mon-bytes">出站 · {{mon.detail.sent}}</text>
+            <text class="mon-caption">有效覆盖 · {{mon.detail.coverage}}。主机流量与套餐用量分开统计。</text>
+            <text class="mon-caption">按时段由新到旧显示有效样本的均值，缺失项留空。</text>
+            <view class="mon-entry" wx:for="{{mon.detail.rows}}" wx:key="at">
+              <text class="mon-kicker">{{item.at}} 起 · {{item.samples}} 个样本</text>
+              <text class="mon-values">{{item.details}}</text>
+              <text wx:if="{{item.rates}}" class="mon-caption">{{item.rates}}</text>
+            </view>
+            <view class="mon-actions">
+              <button disabled="{{mon.detail.page === 1}}" data-token="{{mon.token}}" data-action="previous" bindtap="monitorAction">上一页</button>
+              <text>{{mon.detail.page}} / {{mon.detail.pages}}</text>
+              <button disabled="{{mon.detail.page === mon.detail.pages}}" data-token="{{mon.token}}" data-action="next" bindtap="monitorAction">下一页</button>
+            </view>
+          </view>
+          <view class="mon-box">
+            <text class="mon-heading">近七天已结束的告警</text>
+            <text wx:if="{{!mon.detail.recent.length}}" class="mon-caption">暂无记录</text>
+            <view class="mon-entry" wx:for="{{mon.detail.recent}}" wx:key="key">
+              <text class="mon-values">{{item.title}} · {{item.result}}</text>
+              <text wx:if="{{item.detail}}" class="mon-caption">{{item.detail}}</text>
+              <text class="mon-caption">{{item.range}}</text>
+            </view>
+            <view class="mon-actions" wx:if="{{mon.older || mon.detail.more}}">
+              <button wx:if="{{mon.older}}" data-token="{{mon.token}}" data-action="reload" bindtap="monitorAction">最新记录</button>
+              <button wx:if="{{mon.detail.more}}" data-token="{{mon.token}}" data-action="older" bindtap="monitorAction">更早记录</button>
+            </view>
+          </view>
+        </block>
+      </block>
+    </block>
+  </view>
+</template>

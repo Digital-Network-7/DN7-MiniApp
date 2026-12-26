@@ -59,6 +59,18 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock, 
     manageNetworks(this: Surface) {
       return pages.get(this)?.manageNetworks()
     },
+    monitorDevice(this: Surface, event: Tap) {
+      return pages.get(this)?.monitorDevice(event.currentTarget.dataset.id ?? '')
+    },
+    monitorAction(this: Surface, event: Tap) {
+      const { token, action, id } = event.currentTarget.dataset
+      return pages.get(this)?.monitorAction(token ?? '', action ?? '', id ?? '')
+    },
+    monitorSubmit(this: Surface, event: Tap & { detail: { value: Record<string, unknown> } }) {
+      return pages
+        .get(this)
+        ?.monitorAction(event.currentTarget.dataset.token ?? '', 'save', '', event.detail.value)
+    },
     networkAction(this: Surface, event: Tap) {
       const { token, action, id } = event.currentTarget.dataset
       return pages.get(this)?.networkAction(token ?? '', action ?? '', id ?? '')

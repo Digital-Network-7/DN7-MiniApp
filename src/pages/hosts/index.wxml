@@ -1,5 +1,6 @@
 <import src="./account.wxml" />
 <import src="./networks.wxml" />
+<import src="./monitor.wxml" />
 <import src="./editor.wxml" />
 <import src="./hostkeys.wxml" />
 <view wx:if="{{!terminal}}" class="shell">
@@ -9,7 +10,8 @@
       <text class="brand">DN7</text>
       <text class="subtitle">第七网络</text>
     </view>
-    <button wx:if="{{networkPanel}}" class="refresh" disabled="{{networkPanel.busy}}" data-action="exit" data-token="{{networkPanel.token}}" bindtap="networkAction">返回设备</button>
+    <button wx:if="{{monitorPanel}}" class="refresh" disabled="{{monitorPanel.busy}}" data-action="exit" data-token="{{monitorPanel.token}}" bindtap="monitorAction">返回设备</button>
+    <button wx:elif="{{networkPanel}}" class="refresh" disabled="{{networkPanel.busy}}" data-action="exit" data-token="{{networkPanel.token}}" bindtap="networkAction">返回设备</button>
     <button wx:elif="{{accountPanel}}" class="refresh" disabled="{{accountPanel.busy}}" data-action="exit" data-token="{{accountPanel.token}}" bindtap="accountAction">返回</button>
     <button wx:elif="{{keys}}" class="refresh" disabled="{{keys.phase === 'saving'}}" data-token="{{keys.token}}" data-action="back" bindtap="keyAction">返回设备</button>
     <button wx:elif="{{editor}}" class="refresh" disabled="{{editor.discard || editor.stage === 'saving'}}" data-token="{{editor.token}}" data-action="back" bindtap="editAction">{{editor.mode === 'pick' ? '返回草稿' : '返回设备'}}</button>
@@ -20,7 +22,10 @@
       <button class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
     </block>
   </view>
-  <block wx:if="{{networkPanel}}">
+  <block wx:if="{{monitorPanel}}">
+    <template is="monitor" data="{{mon: monitorPanel}}" />
+  </block>
+  <block wx:elif="{{networkPanel}}">
     <template is="networks" data="{{net: networkPanel}}" />
   </block>
   <block wx:elif="{{accountPanel}}">
@@ -98,7 +103,7 @@
         <button class="chip" bindtap="identities">身份</button>
         <text class="hint">{{matches}} 台设备</text>
       </view>
-      <text wx:if="{{agentSnapshot}}" class="snapshot">Agent 状态为上次刷新结果，仅供查看。</text>
+      <text wx:if="{{agentSnapshot}}" class="snapshot">Agent 状态为上次刷新结果，点「历史与告警」查看监控。</text>
       <view wx:if="{{rows.length}}" class="list">
         <view class="host" wx:for="{{rows}}" wx:key="id">
           <view class="symbol {{item.kind === 'agent' ? 'observed' : ''}}">{{item.kind === 'agent' ? 'A' : '›_'}}</view>
@@ -106,6 +111,9 @@
             <text class="name">{{item.name}}</text>
             <text class="detail">{{item.detail}}</text>
             <text wx:if="{{item.kind === 'ssh' ? !item.available : false}}" class="unavailable">暂未获得连接许可</text>
+            <view wx:if="{{item.kind === 'agent'}}" class="host-actions">
+              <button class="host-edit" data-id="{{item.id}}" bindtap="monitorDevice" aria-label="历史与告警 {{item.name}}">历史与告警</button>
+            </view>
             <view wx:if="{{item.kind === 'ssh'}}" class="host-actions">
               <button class="host-edit" data-id="{{item.id}}" bindtap="editHost" aria-label="编辑主机 {{item.name}}">编辑主机</button>
               <button wx:if="{{item.reviewable}}" class="host-edit" data-id="{{item.id}}" bindtap="reviewHost" aria-label="核对主机密钥 {{item.name}}">主机密钥</button>

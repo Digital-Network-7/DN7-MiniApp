@@ -29,6 +29,21 @@ async function check() {
     }[expect]
     verify(summary && row.detail.startsWith(summary), 'wrong device status')
     verify(requests.includes('/api/v1/agent/routes') === (expect !== 'offline'), 'standby query')
+    verify(!requests.some((path) => path.includes('/agent/monitoring/')), 'unsolicited history read')
+    await page.monitorDevice({ currentTarget: { dataset: { id: row.id } } })
+    const view = page.data.monitorPanel
+    verify(
+      view?.mode === 'summary' && view.detail?.online === (expect !== 'offline'),
+      'monitoring presence',
+    )
+    verify(!view.detail.capable && !view.detail.enabled && !view.detail.show, 'default history')
+    verify(
+      requests.filter((path) => path.includes('/agent/monitoring/')).length === 1,
+      'monitoring request',
+    )
+    await page.monitorAction({ currentTarget: { dataset: { token: view.token, action: 'enable' } } })
+    verify(page.data.monitorPanel.mode === 'summary', 'unexpected consent action')
+    verify(!JSON.stringify(view).includes(cookie), 'monitoring session leakage')
   } finally {
     page.onUnload()
   }

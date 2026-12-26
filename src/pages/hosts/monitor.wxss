@@ -1,0 +1,24 @@
+.mon-page { margin-top: 48rpx; font-size: 27rpx; line-height: 1.5; color: #162441; word-break: break-all; }
+.mon-page text { display: block; }
+.mon-kicker { font-size: 23rpx; color: #425793; font-weight: 580; }
+.mon-title { margin: 10rpx 0 30rpx; font-size: 44rpx; font-weight: 720; }
+.mon-heading { font-size: 30rpx; font-weight: 650; }
+.mon-caption, .mon-values { margin-top: 10rpx; }
+.mon-caption { font-size: 25rpx; color: #526079; }
+.mon-box, .mon-feedback { padding: 26rpx; background: white; border-radius: 22rpx; margin-bottom: 24rpx; }
+.mon-box { border: 1rpx solid #dbe2ef; }
+.mon-feedback { color: #263e7b; background: #e9eeff; }
+.mon-actions, .mon-row, .mon-field, .mon-consent { display: flex; align-items: center; }
+.mon-row, .mon-field { justify-content: space-between; }
+.mon-actions, .mon-field, .mon-consent, .mon-entry, .mon-bytes { margin-top: 22rpx; }
+.mon-actions button, .mon-refresh { color: #233659; font-weight: 550; font-size: 26rpx; padding: 22rpx 8rpx; border-radius: 16rpx; background: #e7ebf4; }
+.mon-actions button { flex: 1; }
+.mon-refresh { color: #1530ea; background: #edf1ff; padding: 16rpx 24rpx; }
+.mon-actions > button + button, .mon-actions text { margin-left: 14rpx; }
+.mon-actions text, .mon-consent checkbox { margin-right: 14rpx; }
+.mon-actions .mon-primary { color: white; background: #1530ea; }
+.mon-actions button[disabled] { background: #e4e8ef; color: #566580; }
+.mon-field input { min-width: 0; padding: 12rpx 18rpx; height: 68rpx; background: #f5f7fb; border-radius: 13rpx; width: 45%; }
+.mon-entry { padding-top: 22rpx; border-top: 1rpx solid #dbe2ef; }
+.mon-warning { color: #9a2b40; font-weight: 600; }
+.mon-bytes { font-weight: 570; }

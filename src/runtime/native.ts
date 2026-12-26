@@ -71,7 +71,9 @@ function header(headers: Record<string, string>, key: string) {
 function response(value: Reply, path: string): Response {
   const keys = path.startsWith('/api/v1/host-keys/')
   const network = path === '/api/v1/networks' || path.startsWith('/api/v1/networks/')
+  const monitoring = path.startsWith('/api/v1/agent/monitoring/')
   const sensitive =
+    monitoring ||
     network ||
     path.startsWith('/api/v1/auth/signup/') ||
     path === '/api/v1/auth/registration' ||
@@ -90,7 +92,15 @@ function response(value: Reply, path: string): Response {
   check(
     value.data instanceof ArrayBuffer &&
       value.data.byteLength <=
-        (keys ? MAX_HOST_KEY_BYTES : network ? 16384 : sensitive ? 4096 : 512 * 1024),
+        (keys
+          ? MAX_HOST_KEY_BYTES
+          : monitoring
+            ? 65536
+            : network
+              ? 16384
+              : sensitive
+                ? 4096
+                : 512 * 1024),
   )
   const body = decode(new Uint8Array(value.data))
   if (sensitive || (me && header(value.header, 'cache-control')))
@@ -292,7 +302,15 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
     })
   const http: Http = (request) =>
     new Promise((resolve, reject) => {
-      check(/^\/api\/v1\/[a-z0-9/?=_-]+$/.test(request.path) && !request.path.includes('//'))
+      if (request.path.startsWith('/api/v1/agent/monitoring/')) {
+        const binding = /^\/api\/v1\/agent\/monitoring\/([0-9a-f-]{36})(.*)$/.exec(request.path)
+        check(binding && uuid(binding[1]))
+        check(
+          request.method === 'GET'
+            ? /^\?period=(hour|day|week)(&before=[1-9][0-9]{0,18})?$/.test(binding[2]!)
+            : request.method === 'PUT' && binding[2] === '',
+        )
+      } else check(/^\/api\/v1\/[a-z0-9/?=_-]+$/.test(request.path) && !request.path.includes('//'))
       let task: { abort(): void } | undefined
       let aborted = false
       let finished = false

@@ -1,6 +1,7 @@
 import { Enrollment, type Assertion } from '../core/account'
 import { AccountPanel, type AccountView } from './account'
 import { NetworkPanel, type NetworkView } from './networks'
+import { MonitorPanel, type MonitorView } from './monitor'
 import { Library, type Row } from '../core/assets'
 import { control, shortcut } from '../core/binary'
 import { problem } from '../core/fault'
@@ -21,6 +22,7 @@ export interface View {
   personal: 'closed' | 'loading' | 'ready' | 'failed' | 'stale'
   plan: PlanView | null
   accountPanel: AccountView | null
+  monitorPanel: MonitorView | null
   networkPanel: NetworkView | null
   canEnroll: boolean
   canManageName: boolean
@@ -69,6 +71,7 @@ export function initial(): View {
     personal: 'closed',
     plan: null,
     accountPanel: null,
+    monitorPanel: null,
     networkPanel: null,
     canEnroll: false,
     canManageName: false,
@@ -146,10 +149,11 @@ export class Workspace {
   private reviews: KeyPanel | undefined
   private account: AccountPanel | undefined
   private networks: NetworkPanel | undefined
+  private monitor: MonitorPanel | undefined
   private canEnroll = false
   private canManageName = false
   private get selecting() {
-    return this.editing || this.reviews || this.account || this.networks
+    return this.editing || this.reviews || this.account || this.networks || this.monitor
   }
   private selectionNonce = 0
   private query = ''
@@ -211,6 +215,39 @@ export class Workspace {
         stage: problem(error) === 'wrong-session' ? 'expired' : 'failed',
       })
     }
+  }
+  async monitorDevice(id: string) {
+    if (
+      !this.shown ||
+      !this.owner ||
+      this.active ||
+      this.selecting ||
+      !this.server ||
+      this.planVisible
+    )
+      return
+    const visible = this.library
+      .list(this.query, this.filter)
+      .slice((this.page - 1) * PAGE, this.page * PAGE)
+    if (!visible.some((item) => item.kind === 'agent' && item.id === id)) return
+    const panel: MonitorPanel = new MonitorPanel(this.server.monitoring(id), this.clock, {
+      nonce: () => String(++this.selectionNonce),
+      draw: (monitorPanel) => {
+        if (this.monitor === panel) this.update({ monitorPanel })
+      },
+      exit: async () => {
+        if (this.monitor !== panel) return
+        this.monitor = undefined
+        this.update({ monitorPanel: null })
+        await this.refresh()
+      },
+      expired: () => this.expire(),
+    })
+    this.monitor = panel
+    await panel.open()
+  }
+  monitorAction(token: string, action: string, id: string, fields?: Record<string, unknown>) {
+    return this.monitor?.action(token, action, id, fields)
   }
   async manageNetworks() {
     if (
@@ -428,6 +465,8 @@ export class Workspace {
   private clear() {
     this.version++
     this.cancelPlan()
+    this.monitor?.close()
+    this.monitor = undefined
     this.networks?.close()
     this.networks = undefined
     this.account?.close()

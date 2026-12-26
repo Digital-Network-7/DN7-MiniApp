@@ -20,6 +20,12 @@ DN7 Mini App is the phone client for DN7. It shares saved hosts, identity refere
 
 No configuration starts a socket or an SSH session. Packet forwarding and device admission are disabled. The disconnected default build makes no calls. The workspace lists Agent devices before SSH hosts within the same favorites group.
 
+## Agent history and alerts
+
+Open **历史与告警** on a paired Agent to load a time-stamped snapshot. The list itself never requests history. The [device panel](src/runtime/monitor.ts) checks the installation, owner session and policy version. Only an online Agent with local metrics enabled can start recording after explicit confirmation. CPU, memory and root disk thresholds are independent. Stopping recording closes open alerts. The Server expires samples and closed episodes after seven days.
+
+Choose one hour, one day or one week. Each page shows up to eight intervals, newest first, in Beijing time. Missing values remain unknown. Host byte totals cover comparable intervals only and stay separate from subscription usage. The panel clears on account change, backgrounding or two minutes without reload. A lost save response requires a fresh read. SSH-only devices have no monitoring action. Node exercises the page controller and local Server. Native rendering and platform login remain unverified.
+
 ## Mobile workspace
 
 The [native page](src/pages/hosts/index.wxml) opens on **My devices**. Search by name, host, group or tag. Each page shows up to 18 devices. Authorized SSH hosts have a connect button. Agent entries show the latest observations and standby snapshot. The [icon](src/assets/dn7.png) comes from [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png).

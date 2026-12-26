@@ -51,7 +51,14 @@ test('native page files, control names and input handlers agree with the offline
     assert.ok(existsSync(join('dist', 'pages', 'hosts', 'networks.wxss')))
     assert.doesNotMatch(networks, /csrf|ticket|relay_id|peer_key|network_id|revision/)
     assert.match(networks, /bindsubmit="networkSubmit"/)
-    const template = index + '\n' + editor + '\n' + keys + '\n' + networks
+    const monitor = readFileSync(join('dist', 'pages', 'hosts', 'monitor.wxml'), 'utf8')
+    assert.match(index, /item\.kind === 'agent'[\s\S]{1,225}bindtap="monitorDevice"/)
+    assert.match(index, /import src="\.\/monitor\.wxml"/)
+    assert.match(readFileSync(base + '.wxss', 'utf8'), /monitor\.wxss/)
+    assert.ok(existsSync(join('dist', 'pages', 'hosts', 'monitor.wxss')))
+    assert.doesNotMatch(monitor, /csrf|agent_id|revision|device_id|relay_id|session_id/)
+    assert.match(monitor, /bindsubmit="monitorSubmit"/)
+    const template = [index, editor, keys, networks, monitor].join('\n')
     const names = [...template.matchAll(/\bbind(?:tap|input|confirm|submit)="([^"]+)"/g)].map(
       (m) => m[1],
     )

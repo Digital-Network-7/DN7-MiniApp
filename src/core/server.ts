@@ -23,6 +23,14 @@ import { binding, HostKeys, type ALabels, type History } from './hostkeys'
 import { Inventory } from './inventory'
 import { membership } from './membership'
 import {
+  matches,
+  policy as monitorPolicy,
+  report as monitorReport,
+  suffix,
+  type MonitorControl,
+  type Report,
+} from './monitor'
+import {
   command as networkCommand,
   confirm as confirmNetwork,
   networks,
@@ -341,6 +349,101 @@ export class Server {
         this.current(scope.stamp)
         check(active.account.email === address(next.name), 'uncertain')
         return next
+      },
+    }
+  }
+
+  monitoring(device: string): MonitorControl {
+    const scope = this.scope
+    check(scope && !scope.editing, 'wrong-session')
+    const agent = scope.catalog.agents.find((a) => a.device_id === uuid(device))
+    check(agent && !scope.catalog.devices.some((d) => d.id === device), 'denied')
+    const binding = { ...agent }
+    const path = '/agent/monitoring/' + uuid(binding.agent_id)
+    let pending = false
+    let latest: Report | undefined
+    const begin = () => {
+      this.current(scope.stamp)
+      check(!pending, 'closed')
+      pending = true
+      latest = undefined
+    }
+    const read = async (
+      reply: Response,
+      period: Parameters<MonitorControl['load']>[0],
+      before: string | null,
+    ) => {
+      if ([403, 404].includes(reply.status)) throw new Fault('denied')
+      if (reply.status === 429) throw new Fault('overloaded')
+      check(reply.status === 200 && reply.cacheControl === 'no-store', 'unavailable')
+      const data = monitorReport(reply.body, binding, period, before)
+      await this.verifyLogin(scope)
+      this.current(scope.stamp)
+      // The UI receives this same snapshot. Keep authorization fields immutable.
+      Object.freeze(data.rule)
+      Object.freeze(data.events)
+      return Object.freeze(data)
+    }
+    return {
+      name: binding.device_name,
+      load: async (period, before) => {
+        if (before !== null)
+          check(
+            latest && latest.events.next === before && latest.history.period === period,
+            'conflict',
+          )
+        const query = suffix(period, before)
+        begin()
+        try {
+          latest = await read(await this.exchange(scope.stamp, path + query), period, before)
+          return latest
+        } finally {
+          pending = false
+        }
+      },
+      save: async (previous, update, confirm) => {
+        this.current(scope.stamp)
+        check(!!latest && latest === previous && confirm === true, 'conflict')
+        const next = monitorPolicy(update)
+        check(!matches(previous.rule, next), 'unchanged')
+        check(previous.rule.enabled || (next.enabled && previous.capable), 'denied')
+        begin()
+        try {
+          await this.verifyLogin(scope)
+          this.current(scope.stamp)
+          let reply: Response
+          try {
+            reply = await this.exchange(
+              scope.stamp,
+              path,
+              'PUT',
+              JSON.stringify({ ...next, confirm }),
+              {
+                'If-Match': '"' + previous.revision + '"',
+              },
+            )
+          } catch {
+            this.current(scope.stamp)
+            throw new Fault('uncertain')
+          }
+          if ([404, 409, 412, 428].includes(reply.status)) throw new Fault('conflict')
+          if (reply.status === 429) throw new Fault('overloaded')
+          try {
+            const after = await read(reply, 'hour', null)
+            check(
+              after.revision === previous.revision + 1 &&
+                after.now >= previous.now &&
+                matches(after.rule, next),
+            )
+            latest = after
+            return after
+          } catch {
+            this.current(scope.stamp)
+            throw new Fault('uncertain')
+          }
+        } finally {
+          pending = false
+        }
       },
     }
   }
