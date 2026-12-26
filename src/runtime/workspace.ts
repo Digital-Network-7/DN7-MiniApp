@@ -667,12 +667,16 @@ export class Workspace {
       if (key === undefined) this.typed = ''
       this.ctrl = false
       this.update({ ctrl: false, draft: this.typed, feedback: '' })
-    } catch {
-      this.update({
-        feedback: this.ctrl
-          ? 'Ctrl 仅接受单个英文字母或控制字符'
-          : '本次输入未发送，请检查输入或稍后重试',
-      })
+    } catch (error) {
+      if (problem(error) === 'overloaded') {
+        this.update({ feedback: '输入过多或过快，本次未发送。请稍候核对远端和输入内容。' })
+      } else {
+        this.update({
+          feedback: this.ctrl
+            ? 'Ctrl 仅接受单个英文字母或控制字符'
+            : '本次输入未发送，请检查输入或稍后重试',
+        })
+      }
     }
   }
   key(name: string) {

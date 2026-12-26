@@ -39,6 +39,7 @@ interface Send {
 }
 const MAX_ENTRIES = 1024
 const STALL = 15000
+const INPUT_HOLD_MS = 1000
 
 // A Terminal is single-use. All async completions belong to this instance.
 // A fresh connection requires a fresh authority request and an explicit action.
@@ -56,6 +57,8 @@ export class Terminal {
   private rendering: (() => void) | undefined
   private pending: Send[] = []
   private inputBytes = 0
+  private recentInput = 0
+  private inputTimer: (() => void) | undefined
   private output: Uint8Array[] = []
   private outstanding = 0
   private consumed = '0'
@@ -191,6 +194,8 @@ export class Terminal {
           this.remoteExit = end
           this.pending = []
           this.inputBytes = 0
+          this.inputTimer?.()
+          this.inputTimer = undefined
           this.writing?.()
           this.writing = undefined
           this.ackTimer?.()
@@ -279,6 +284,7 @@ export class Terminal {
           this.writing?.()
           this.writing = undefined
           this.inputBytes -= bytes
+          if (bytes) this.holdInput(bytes)
           this.flush()
         })
         .catch(() => {
@@ -289,12 +295,27 @@ export class Terminal {
     }
   }
 
+  // Native completion does not confirm an SSH write. V1 acknowledges only
+  // output. Retain counts for one full interval, using a single timer and
+  // leaving later completions for the next interval. Never retain the text.
+  private holdInput(bytes: number) {
+    this.recentInput += bytes
+    if (this.inputTimer) return
+    const batch = this.recentInput
+    this.inputTimer = this.options.clock.after(INPUT_HOLD_MS, () => {
+      this.inputTimer = undefined
+      if (this.done || this.remoteExit) return
+      this.recentInput -= batch
+      if (this.recentInput) this.holdInput(0)
+    })
+  }
   input(text: string) {
     check(this.phase.kind === 'active' && !this.done, 'closed')
     const frames = chunks(text)
     const added = frames.reduce((n, part) => n + part.length, 0)
     check(
-      this.inputBytes + added <= INPUT && this.pending.length + frames.length <= MAX_ENTRIES,
+      this.inputBytes + this.recentInput + added <= INPUT &&
+        this.pending.length + frames.length <= MAX_ENTRIES,
       'overloaded',
     )
     this.inputBytes += added
@@ -336,6 +357,8 @@ export class Terminal {
     this.ackTimer?.()
     this.writing?.()
     this.rendering?.()
+    this.inputTimer?.()
+    this.inputTimer = undefined
     this.setup = undefined
     this.ackTimer = undefined
     this.writing = undefined

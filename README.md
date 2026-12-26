@@ -87,6 +87,7 @@ The client reads `/api/v1/account/membership` on demand and rechecks the login a
 - [Server access](src/core/server.ts) validates the active login before and after loading pages. A device needs an exact identity and version match on a preapproved Relay. Lost ticket issuance permits one status lookup and at most one atomic replacement of an unused first ticket.
 - [Terminal lifecycle](src/core/terminal.ts) checks the correlation ID, session, dimensions and 256 KiB output window. Credit follows display consumption. Closure, revocation and network loss release the connection and drop pending input. There is no input replay.
 - [Raw byte handling](src/core/binary.ts) supports touch shortcuts, split UTF-8 sequences, 32 KiB frames, a 64 KiB input limit and lossless decimal counters without requiring browser APIs.
+- The 64 KiB limit includes pending input and bytes sent in the last one to two seconds, counted after the native send callback. An over-limit submission sends nothing and keeps the draft and Ctrl selection for review. Check the remote line before sending again. V1 acknowledges only output. A slow SSH connection can still close because of a backlog or timeout.
 
 ## Verify offline
 
