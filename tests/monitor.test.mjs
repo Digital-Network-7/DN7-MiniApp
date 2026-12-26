@@ -337,3 +337,28 @@ test('late responses cannot repopulate a hidden page', async () => {
   await out
   assert.equal(page.data.monitorPanel, null)
 })
+
+test('active CPU alerts retain the trigger even when the newest interval lacks a reading', async () => {
+  for (const cpu of [null, 0, 8543]) {
+    const { page } = scenario({
+      respond(path) {
+        if (path !== target + '?period=hour') return
+        const snapshot = report()
+        snapshot.alerts.active[0].kind = 'cpu'
+        snapshot.history.points.at(-3).cpu_bp = 9933
+        snapshot.history.points.at(-1).cpu_bp = cpu
+        return response(snapshot)
+      },
+    })
+    await page.onShow()
+    await open(page)
+    const { active, cpuNote, interrupted } = page.data.monitorPanel.detail
+    assert.equal(active.length, 1)
+    assert.match(active[0].detail, /触发时 95.12%/)
+    assert.equal(active[0].result, '')
+    assert.equal(interrupted, false)
+    assert.match(cpuNote, cpu === null ? /等待新的 CPU/ : cpu === 0 ? /均值 0%/ : /均值 85.43%/)
+    assert.doesNotMatch(cpuNote, /99.33%/)
+    page.onUnload()
+  }
+})

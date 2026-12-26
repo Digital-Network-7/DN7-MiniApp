@@ -50,7 +50,8 @@ function entry(e: Episode, key: number) {
   return {
     key,
     title: labels[e.kind],
-    detail: e.threshold === null ? '' : fraction(e.observed) + ' · 阈值 ' + e.threshold + '%',
+    detail:
+      e.threshold === null ? '' : '触发时 ' + fraction(e.observed) + ' · 阈值 ' + e.threshold + '%',
     range: time(e.start) + (e.end === null ? '' : ' 至 ' + time(e.end)),
     result: e.outcome === null ? '' : outcomes[e.outcome],
   }
@@ -58,6 +59,17 @@ function entry(e: Episode, key: number) {
 function display(report: Report, page: number) {
   const { history: h, events, rule } = report
   const limit = Math.ceil(h.items.length / PAGE)
+  const interrupted = events.active.some((a) => a.kind === 'offline' || a.kind === 'no_data')
+  // History contains interval means. Never substitute an older interval or
+  // infer recovery from a missing or below-threshold measurement.
+  const latest =
+    report.sample === null ? undefined : h.items[Math.floor((report.sample - h.start) / h.step)]
+  const cpuNote =
+    interrupted || !events.active.some((a) => a.kind === 'cpu')
+      ? ''
+      : latest?.cpu == null
+        ? '最近采样区间没有 CPU 读数，等待新的 CPU 数据确认告警是否恢复。'
+        : '最近采样区间 CPU 均值 ' + fraction(latest.cpu)
   const rows = h.items
     .slice()
     .reverse()
@@ -98,7 +110,8 @@ function display(report: Report, page: number) {
     sent: amount(h.sent),
     page: page + 1,
     pages: limit,
-    interrupted: events.active.some((a) => a.kind === 'offline' || a.kind === 'no_data'),
+    interrupted,
+    cpuNote,
     active: events.active.map(entry),
     recent: events.recent.map(entry),
     more: events.next !== null,

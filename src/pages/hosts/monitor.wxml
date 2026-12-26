@@ -54,6 +54,7 @@
               <text wx:if="{{item.detail}}" class="mon-caption">{{item.detail}}</text>
               <text class="mon-caption">{{item.range}} 起</text>
             </view>
+            <text wx:if="{{mon.detail.cpuNote}}" class="mon-caption">{{mon.detail.cpuNote}}</text>
             <text wx:if="{{mon.detail.interrupted}}" class="mon-caption">采样中断，须等待新数据确认此前的资源告警是否恢复。</text>
           </view>
           <view class="mon-box">
