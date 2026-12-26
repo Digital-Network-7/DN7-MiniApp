@@ -310,7 +310,8 @@ export class Library {
     return items.sort((a, b) =>
       filter === 'recent'
         ? this.recents.indexOf(a.id) - this.recents.indexOf(b.id)
-        : Number(b.favorite) - Number(a.favorite),
+        : Number(b.favorite) - Number(a.favorite) ||
+          Number(b.kind === 'agent') - Number(a.kind === 'agent'),
     )
   }
 }

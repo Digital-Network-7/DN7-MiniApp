@@ -22,6 +22,12 @@ import { check, Fault } from './fault'
 import { binding, HostKeys, type ALabels, type History } from './hostkeys'
 import { Inventory } from './inventory'
 import { membership } from './membership'
+import {
+  command as networkCommand,
+  confirm as confirmNetwork,
+  networks,
+  type NetworkControl,
+} from './networks'
 import { snippet, MAX_SNIPPETS, type Shelf, type Snippet } from './snippets'
 import { control, type Control } from './transfer/control'
 import { targets, type Policy as FilePolicy } from './transfer/wire'
@@ -335,6 +341,55 @@ export class Server {
         this.current(scope.stamp)
         check(active.account.email === address(next.name), 'uncertain')
         return next
+      },
+    }
+  }
+
+  networks(): NetworkControl {
+    const scope = this.scope
+    check(scope && !scope.editing, 'wrong-session')
+    const read = async (reply: Response) => {
+      check(reply.status === 200 && reply.cacheControl === 'no-store', 'unavailable')
+      const snapshot = networks(reply.body)
+      const active = await this.verifyLogin(scope)
+      this.current(scope.stamp)
+      check(active.account.plan === snapshot.plan, 'conflict')
+      return snapshot
+    }
+    return {
+      load: async () => read(await this.exchange(scope.stamp, '/networks')),
+      update: async (before, edit) => {
+        const cmd = networkCommand(before, edit)
+        const current = await this.verifyLogin(scope)
+        check(current.account.plan === before.plan, 'conflict')
+        let reply
+        try {
+          reply = await this.exchange(scope.stamp, cmd.path, cmd.method, cmd.body, {
+            'If-Match': '"' + before.revision + '"',
+          })
+        } catch {
+          this.current(scope.stamp)
+          throw new Fault('uncertain')
+        }
+        this.current(scope.stamp)
+        if (reply.status === 403 && errorCode(reply) === 'csrf_invalid') {
+          this.clear()
+          this.invalidated()
+          throw new Fault('wrong-session')
+        }
+        if (reply.status === 409 && errorCode(reply) === 'network_name_taken')
+          throw new Fault('duplicate')
+        if ([403, 404, 409, 412, 428].includes(reply.status)) throw new Fault('conflict')
+        if (reply.status === 429) throw new Fault('overloaded')
+        try {
+          const after = await read(reply)
+          this.current(scope.stamp)
+          confirmNetwork(before, edit, after)
+          return after
+        } catch {
+          this.current(scope.stamp)
+          throw new Fault('uncertain')
+        }
       },
     }
   }

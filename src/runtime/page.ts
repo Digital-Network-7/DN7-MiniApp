@@ -56,6 +56,18 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock, 
       }
       pages.delete(this)
     },
+    manageNetworks(this: Surface) {
+      return pages.get(this)?.manageNetworks()
+    },
+    networkAction(this: Surface, event: Tap) {
+      const { token, action, id } = event.currentTarget.dataset
+      return pages.get(this)?.networkAction(token ?? '', action ?? '', id ?? '')
+    },
+    networkSubmit(this: Surface, event: Tap & { detail: { value: Record<string, unknown> } }) {
+      return pages
+        .get(this)
+        ?.networkAction(event.currentTarget.dataset.token ?? '', 'create', '', event.detail.value)
+    },
     manageAccount(this: Surface) {
       return pages.get(this)?.manageAccount()
     },

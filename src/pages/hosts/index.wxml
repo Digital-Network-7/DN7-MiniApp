@@ -1,4 +1,5 @@
 <import src="./account.wxml" />
+<import src="./networks.wxml" />
 <import src="./editor.wxml" />
 <import src="./hostkeys.wxml" />
 <view wx:if="{{!terminal}}" class="shell">
@@ -8,15 +9,21 @@
       <text class="brand">DN7</text>
       <text class="subtitle">第七网络</text>
     </view>
-    <button wx:if="{{accountPanel}}" class="refresh" disabled="{{accountPanel.busy}}" data-action="exit" data-token="{{accountPanel.token}}" bindtap="accountAction">返回</button>
+    <button wx:if="{{networkPanel}}" class="refresh" disabled="{{networkPanel.busy}}" data-action="exit" data-token="{{networkPanel.token}}" bindtap="networkAction">返回设备</button>
+    <button wx:elif="{{accountPanel}}" class="refresh" disabled="{{accountPanel.busy}}" data-action="exit" data-token="{{accountPanel.token}}" bindtap="accountAction">返回</button>
     <button wx:elif="{{keys}}" class="refresh" disabled="{{keys.phase === 'saving'}}" data-token="{{keys.token}}" data-action="back" bindtap="keyAction">返回设备</button>
     <button wx:elif="{{editor}}" class="refresh" disabled="{{editor.discard || editor.stage === 'saving'}}" data-token="{{editor.token}}" data-action="back" bindtap="editAction">{{editor.mode === 'pick' ? '返回草稿' : '返回设备'}}</button>
-    <button wx:elif="{{stage === 'ready' ? personal === 'closed' : false}}" class="profile" bindtap="personal">个人方案</button>
-    <button wx:if="{{!accountPanel ? personal !== 'closed' : false}}" class="refresh" bindtap="closePlan">返回设备</button>
-    <button wx:elif="{{!accountPanel ? (stage !== 'offline' ? (!editor ? !keys : false) : false) : false}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
+    <button wx:elif="{{personal !== 'closed'}}" class="refresh" bindtap="closePlan">返回设备</button>
     <text wx:elif="{{stage === 'offline'}}" class="offline">离线开发版</text>
+    <block wx:else>
+      <button wx:if="{{stage === 'ready'}}" class="profile" bindtap="personal">个人方案</button>
+      <button class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
+    </block>
   </view>
-  <block wx:if="{{accountPanel}}">
+  <block wx:if="{{networkPanel}}">
+    <template is="networks" data="{{net: networkPanel}}" />
+  </block>
+  <block wx:elif="{{accountPanel}}">
     <template is="accountPanel" data="{{account: accountPanel}}" />
   </block>
   <block wx:elif="{{keys}}">
@@ -76,6 +83,10 @@
       <text wx:if="{{stage === 'ready'}}" class="total">{{total}}</text>
     </view>
     <block wx:if="{{stage === 'ready'}}">
+      <button class="net-launch" bindtap="manageNetworks" aria-label="私有网络">
+        <view class="net-launch-label"><text>私有网络</text><text class="net-hint">Agent · 固定分区与保留顺序</text></view>
+        <text class="net-arrow">›</text>
+      </button>
       <view class="search">
         <view class="glass"></view>
         <input class="query" maxlength="80" value="{{query}}" placeholder="搜索设备名、主机、分组或标签" bindinput="search" />

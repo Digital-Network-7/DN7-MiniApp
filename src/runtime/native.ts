@@ -70,7 +70,9 @@ function header(headers: Record<string, string>, key: string) {
 
 function response(value: Reply, path: string): Response {
   const keys = path.startsWith('/api/v1/host-keys/')
+  const network = path === '/api/v1/networks' || path.startsWith('/api/v1/networks/')
   const sensitive =
+    network ||
     path.startsWith('/api/v1/auth/signup/') ||
     path === '/api/v1/auth/registration' ||
     path === '/api/v1/auth/mini/login' ||
@@ -87,7 +89,8 @@ function response(value: Reply, path: string): Response {
   )
   check(
     value.data instanceof ArrayBuffer &&
-      value.data.byteLength <= (keys ? MAX_HOST_KEY_BYTES : sensitive ? 4096 : 512 * 1024),
+      value.data.byteLength <=
+        (keys ? MAX_HOST_KEY_BYTES : network ? 16384 : sensitive ? 4096 : 512 * 1024),
   )
   const body = decode(new Uint8Array(value.data))
   if (sensitive || (me && header(value.header, 'cache-control')))

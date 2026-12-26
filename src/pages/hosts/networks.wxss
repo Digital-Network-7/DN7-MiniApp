@@ -1,0 +1,20 @@
+.net-launch, .net-card { display: flex; padding: 28rpx; margin-bottom: 22rpx; background: white; border: 2rpx solid #e5e9f4; border-radius: 24rpx; font-size: 27rpx; text-align: left; color: #162542; }
+.net-launch, .net-line { display: flex; align-items: center; justify-content: space-between; }
+.net-launch-label, .net-card { display: flex; flex-direction: column; }
+.net-launch-label, .net-heading { font-size: 29rpx; line-height: 1.46; font-weight: 600; overflow-wrap: anywhere; word-break: break-all; }
+.net-arrow { font-size: 44rpx; color: #1530ea; }
+.net-hint, .net-ok, .net-warning { display: block; font-size: 25rpx; color: #526079; font-weight: 400; margin-top: 10rpx; line-height: 1.55; }
+.net-warning { color: #8c500c; }
+.net-ok { color: #076149; }
+.net-feedback { display: block; padding: 22rpx; background: #e9eeff; color: #263e7b; border-radius: 16rpx; font-size: 26rpx; margin-bottom: 20rpx; }
+.net-input { padding: 10rpx 18rpx; height: 73rpx; background: #f5f7fb; border-radius: 13rpx; margin: 20rpx 0 30rpx; }
+.net-radios label { display: flex; align-items: center; padding: 19rpx 0; }
+.net-radios radio { margin-right: 15rpx; }
+.net-buttons { display: flex; margin-top: 24rpx; }
+.net-buttons button, .net-primary, .net-reset { flex: 1; background: #e7ebf4; color: #233659; font-size: 27rpx; font-weight: 550; padding: 24rpx 8rpx; border-radius: 17rpx; }
+.net-buttons button + button { margin-left: 16rpx; }
+.net-buttons .net-primary, .net-primary { color: white; background: #1530ea; }
+.net-buttons .net-danger { color: white; background: #a11e36; }
+.net-buttons button[disabled] { color: #57647f; background: #e0e4ee; }
+.net-delete { padding: 15rpx 6rpx 15rpx 22rpx; flex-shrink: 0; font-size: 26rpx; color: #a11e36; }
+.net-reset { background: transparent; color: #1530ea; }

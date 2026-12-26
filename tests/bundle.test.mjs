@@ -45,8 +45,16 @@ test('native page files, control names and input handlers agree with the offline
     assert.match(keys, /data-action="confirm"/)
     assert.match(keys, /data-action="revoke"/)
     assert.doesNotMatch(keys, /data-(?:version|device|identity|fingerprint|target)=/)
-    const template = index + '\n' + editor + '\n' + keys
-    const names = [...template.matchAll(/\bbind(?:tap|input|confirm)="([^"]+)"/g)].map((m) => m[1])
+    const networks = readFileSync(join('dist', 'pages', 'hosts', 'networks.wxml'), 'utf8')
+    assert.match(index, /networks\.wxml/)
+    assert.match(readFileSync(base + '.wxss', 'utf8'), /networks\.wxss/)
+    assert.ok(existsSync(join('dist', 'pages', 'hosts', 'networks.wxss')))
+    assert.doesNotMatch(networks, /csrf|ticket|relay_id|peer_key|network_id|revision/)
+    assert.match(networks, /bindsubmit="networkSubmit"/)
+    const template = index + '\n' + editor + '\n' + keys + '\n' + networks
+    const names = [...template.matchAll(/\bbind(?:tap|input|confirm|submit)="([^"]+)"/g)].map(
+      (m) => m[1],
+    )
     assert.ok(names.includes('open') && names.includes('back') && names.includes('submit'))
     for (const name of names) assert.equal(typeof spec[name], 'function', name)
     for (const [, key] of template.matchAll(/\bdata-key="([^"]+)"/g)) {

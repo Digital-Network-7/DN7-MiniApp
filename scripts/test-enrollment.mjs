@@ -128,6 +128,60 @@ try {
   verify(signIn.status === 200, 'WebApp password login')
   const browser = signIn.headers.get('set-cookie').split(';')[0]
   const session = await signIn.json()
+  const operate = async (action, id = '', form) => {
+    const event = {
+      currentTarget: { dataset: { token: page.data.networkPanel.token, action, id } },
+      detail: { value: form },
+    }
+    if (form) await page.networkSubmit(event)
+    else await page.networkAction(event)
+  }
+  await page.manageNetworks()
+  verify(page.data.networkPanel.usage === 'Free · 已用 0 / 1', 'network inventory on MiniApp')
+  await operate('new')
+  await operate('create', '', { name: 'home', region: 'mainland' })
+  verify(
+    page.data.networkPanel.rows[0]?.name === 'home' && !page.data.networkPanel.create,
+    'network created',
+  )
+  const inventory = async () =>
+    (
+      await fetch(base + '/api/v1/networks', {
+        headers: { Cookie: browser, Origin: origin },
+        redirect: 'error',
+      })
+    ).json()
+  const shared = await inventory()
+  verify(
+    shared.items.length === 1 && shared.items[0].name === 'home' && !shared.forwarding,
+    'WebApp inventory agrees',
+  )
+  const update = await fetch(base + '/api/v1/networks/order', {
+    method: 'PUT',
+    headers: {
+      ...headers,
+      Cookie: browser,
+      'X-CSRF-Token': session.csrf_token,
+      'If-Match': '"' + shared.revision + '"',
+    },
+    body: JSON.stringify({ network_ids: [shared.items[0].id] }),
+    redirect: 'error',
+  })
+  verify(update.status === 200, 'browser updates user preference')
+  await operate('remove', '0')
+  await operate('delete')
+  verify(
+    page.data.networkPanel.page === 'stale' && (await inventory()).items.length === 1,
+    'stale delete rejected',
+  )
+  await operate('reload')
+  await operate('remove', '0')
+  await operate('delete')
+  verify(
+    (await inventory()).items.length === 0 && page.data.networkPanel.create,
+    'updated delete visible to both',
+  )
+  await operate('exit')
   await page.personal()
   await page.manageAccount()
   screen('profile')
@@ -182,7 +236,7 @@ try {
   page.onUnload()
   verify(secretView.length === 0, 'unexpected secret in page data')
   console.log(
-    'Passed enrollment, session isolation, WebApp interoperability, restore, and cross-client revocation.',
+    'Passed enrollment, session isolation, cross-client network changes, username restoration and revocation.',
   )
 } finally {
   if (server?.exitCode === null && server.pid) {

@@ -1,0 +1,74 @@
+<template name="networks">
+  <view class="section">
+    <text class="title">私有网络</text>
+    <button wx:if="{{!net.busy}}" class="plan-refresh" bindtap="networkAction" data-token="{{net.token}}" data-action="reload">刷新</button>
+  </view>
+  <view wx:if="{{net.busy}}" class="net-card">正在核对配置…</view>
+  <view wx:else>
+    <text wx:if="{{net.feedback}}" class="net-feedback">{{net.feedback}}</text>
+    <button wx:if="{{net.page === 'stale'}}" bindtap="networkAction" data-token="{{net.token}}" data-action="reload" class="net-primary">重新获取配置</button>
+    <block wx:else>
+      <view class="net-card">
+        <text class="net-heading">{{net.usage}}</text>
+        <text class="net-hint">每网设备数不限。当前仅保存配置，尚未开放设备接入和流量转发。</text>
+        <text wx:if="{{net.ends}}" class="net-hint">会员到期时间　{{net.ends}}</text>
+        <text wx:if="{{net.notice}}" class="net-warning">{{net.notice}}</text>
+      </view>
+      <form wx:if="{{net.page === 'new'}}" data-token="{{net.token}}" bindsubmit="networkSubmit">
+        <view class="net-card">
+          <text class="net-heading">私网名称</text>
+          <input aria-label="私网名称" name="name" placeholder="1 至 48 个字符" maxlength="96" class="net-input" />
+          <text class="net-heading">选择分区</text>
+          <radio-group name="region" class="net-radios">
+            <label><radio value="mainland" color="#1530ea" checked="{{true}}" />中国大陆</label>
+            <label><radio value="overseas" color="#1530ea" disabled="{{net.free}}" />境外（含港澳台）</label>
+          </radio-group>
+          <text wx:if="{{net.free}}" class="net-hint">境外分区需升级至 Pro 或 Ultra。</text>
+          <text class="net-hint">创建后不可更改分区。设备须运行 Agent 并通过同区核验。</text>
+        </view>
+        <view class="net-buttons">
+          <button data-token="{{net.token}}" data-action="back" bindtap="networkAction">取消</button>
+          <button form-type="submit" class="net-primary">确认创建</button>
+        </view>
+      </form>
+      <block wx:elif="{{net.page === 'remove'}}">
+        <view class="net-card">
+          <text class="net-heading">删除私网「{{net.target}}」？</text>
+          <text class="net-hint">配置删除后无法恢复。空出的名额按保留顺序分配。</text>
+        </view>
+        <view class="net-buttons">
+          <button data-token="{{net.token}}" data-action="back" bindtap="networkAction">取消</button>
+          <button class="net-danger" data-token="{{net.token}}" data-action="delete" bindtap="networkAction">确认删除</button>
+        </view>
+      </block>
+      <block wx:else>
+        <text wx:if="{{net.page === 'order'}}" class="net-hint">先核验分区，再从上到下保留。以下预览保存后的状态，冻结仍保留配置。</text>
+        <text wx:if="{{!net.rows.length}}" class="net-feedback">还没有私网。创建时可选择固定分区。</text>
+        <view wx:for="{{net.rows}}" wx:key="key" class="net-card">
+          <view class="net-line">
+            <text class="net-heading">{{index + 1}}　{{item.name}}</text>
+            <button wx:if="{{net.page === 'view'}}" class="net-delete" bindtap="networkAction" data-action="remove" data-token="{{net.token}}" data-id="{{item.key}}" aria-label="删除 {{item.name}}">删除</button>
+          </view>
+          <text class="{{item.frozen ? 'net-warning' : 'net-ok'}}">{{item.region}} · {{item.current}}</text>
+          <text wx:if="{{item.change}}" class="net-warning">保存后立即变更</text>
+          <text wx:if="{{item.later}}" class="net-hint">到期后 · {{item.later}}</text>
+          <view wx:if="{{net.page === 'order'}}" class="net-buttons">
+            <button disabled="{{index === 0}}" data-action="up" data-id="{{item.key}}" data-token="{{net.token}}" bindtap="networkAction" aria-label="上移 {{item.name}}">上移</button>
+            <button disabled="{{index + 1 === net.rows.length}}" data-action="down" data-id="{{item.key}}" data-token="{{net.token}}" bindtap="networkAction" aria-label="下移 {{item.name}}">下移</button>
+          </view>
+        </view>
+        <block wx:if="{{net.page === 'order'}}">
+          <button class="net-reset" bindtap="networkAction" data-token="{{net.token}}" data-action="reset">恢复创建顺序</button>
+          <view class="net-buttons">
+            <button bindtap="networkAction" data-action="back" data-token="{{net.token}}">取消</button>
+            <button class="net-primary" disabled="{{!net.changed}}" bindtap="networkAction" data-action="save" data-token="{{net.token}}">保存顺序</button>
+          </view>
+        </block>
+        <view wx:else class="net-buttons">
+          <button wx:if="{{net.rows.length > 1}}" bindtap="networkAction" data-action="order" data-token="{{net.token}}">调整保留顺序</button>
+          <button class="net-primary" disabled="{{!net.create}}" bindtap="networkAction" data-action="new" data-token="{{net.token}}">新建私网</button>
+        </view>
+      </block>
+    </block>
+  </view>
+</template>

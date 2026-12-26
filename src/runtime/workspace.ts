@@ -1,5 +1,6 @@
 import { Enrollment, type Assertion } from '../core/account'
 import { AccountPanel, type AccountView } from './account'
+import { NetworkPanel, type NetworkView } from './networks'
 import { Library, type Row } from '../core/assets'
 import { control, shortcut } from '../core/binary'
 import { problem } from '../core/fault'
@@ -20,6 +21,7 @@ export interface View {
   personal: 'closed' | 'loading' | 'ready' | 'failed' | 'stale'
   plan: PlanView | null
   accountPanel: AccountView | null
+  networkPanel: NetworkView | null
   canEnroll: boolean
   canManageName: boolean
   snippets: SnippetView | null
@@ -67,6 +69,7 @@ export function initial(): View {
     personal: 'closed',
     plan: null,
     accountPanel: null,
+    networkPanel: null,
     canEnroll: false,
     canManageName: false,
     editor: null,
@@ -142,10 +145,11 @@ export class Workspace {
   private editing: Editor | undefined
   private reviews: KeyPanel | undefined
   private account: AccountPanel | undefined
+  private networks: NetworkPanel | undefined
   private canEnroll = false
   private canManageName = false
   private get selecting() {
-    return this.editing || this.reviews || this.account
+    return this.editing || this.reviews || this.account || this.networks
   }
   private selectionNonce = 0
   private query = ''
@@ -207,6 +211,35 @@ export class Workspace {
         stage: problem(error) === 'wrong-session' ? 'expired' : 'failed',
       })
     }
+  }
+  async manageNetworks() {
+    if (
+      !this.shown ||
+      !this.owner ||
+      this.active ||
+      this.selecting ||
+      !this.server ||
+      this.planVisible
+    )
+      return
+    const panel: NetworkPanel = new NetworkPanel(this.server.networks(), this.clock, {
+      nonce: () => String(++this.selectionNonce),
+      draw: (networkPanel) => {
+        if (this.networks === panel) this.update({ networkPanel })
+      },
+      exit: async () => {
+        if (this.networks !== panel) return
+        this.networks = undefined
+        this.update({ networkPanel: null })
+        await this.refresh()
+      },
+      expired: () => this.expire(),
+    })
+    this.networks = panel
+    await panel.open()
+  }
+  networkAction(token: string, action: string, key: string, fields?: Record<string, unknown>) {
+    return this.networks?.act(token, action, key, fields)
   }
   async manageAccount() {
     if (!this.shown || this.selecting || this.active || !this.server || !this.services) return
@@ -395,6 +428,8 @@ export class Workspace {
   private clear() {
     this.version++
     this.cancelPlan()
+    this.networks?.close()
+    this.networks = undefined
     this.account?.close()
     this.account = undefined
     this.canManageName = this.canEnroll = false
