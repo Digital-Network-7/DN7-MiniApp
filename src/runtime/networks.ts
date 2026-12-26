@@ -128,10 +128,12 @@ export class NetworkPanel {
           current: state[current],
           change: current !== row.state,
           later:
-            data.end && current === 'eligible'
-              ? future === 'eligible'
-                ? '继续保留'
-                : state[future]
+            data.end && (current === 'eligible' || future !== current)
+              ? future !== 'eligible'
+                ? state[future]
+                : current === 'eligible'
+                  ? '继续保留'
+                  : '解除冻结'
               : '',
           frozen: current !== 'eligible',
         })
@@ -147,7 +149,7 @@ export class NetworkPanel {
       usage: data
         ? plans[data.plan] + ' · 已用 ' + (data.limit - data.remaining) + ' / ' + data.limit
         : '',
-      notice: data?.notice ? '会员将在 ' + data.notice + ' 天内到期，请核对冻结清单。' : '',
+      notice: data?.notice ? '会员将在 ' + data.notice + ' 天内到期，请核对到期后的状态变化。' : '',
       ends: data?.end
         ? new Date((data.end + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ') +
           ' 北京时间'

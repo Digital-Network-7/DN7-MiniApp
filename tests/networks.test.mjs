@@ -512,3 +512,46 @@ test('the chooser checks online controls when the first directory page is all of
   assert.ok(!requests.some((r) => r.url.includes('?after=')))
   page.onUnload()
 })
+
+test('a mixed Pro downgrade forecasts the frozen mainland configuration being restored', async () => {
+  const items = [
+    { ...foreign, state: 'eligible', on_expiry: 'frozen_region', created_at: 10 },
+    {
+      ...foreign,
+      id: b,
+      name: 'Seoul',
+      state: 'eligible',
+      on_expiry: 'frozen_region',
+      created_at: 11,
+    },
+    { ...first, created_at: 12, state: 'frozen_limit', on_expiry: 'eligible' },
+  ]
+  const current = {
+    ...view,
+    plan: 'pro',
+    limit: 2,
+    remaining: 0,
+    ends_at: now + 84000,
+    notice_days: 1,
+    items,
+  }
+  const { page } = scenario({
+    respond(path) {
+      if (path === 'networks') return net(current)
+      if (path === 'auth/me') return reply({ ...user, user: { ...user.user, plan: 'pro' } })
+    },
+  })
+  await page.onShow()
+  await page.manageNetworks()
+  const panel = page.data.networkPanel
+  assert.deepEqual(
+    panel.rows.map((r) => r.current),
+    ['已保留', '已保留', '超额冻结'],
+  )
+  assert.deepEqual(
+    panel.rows.map((r) => r.later),
+    ['分区冻结', '分区冻结', '解除冻结'],
+  )
+  assert.ok(panel.rows[2].frozen)
+  await page.onHide()
+})
