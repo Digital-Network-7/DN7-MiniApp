@@ -48,11 +48,11 @@ export class DeviceRequests {
         ? []
         : source.map((row, index) => ({
             key: String(index),
-            name: row.name,
+            name: row.name.trim() || '未命名设备',
             detail: 'Agent · ' + row.agent.slice(0, 8),
             status: this.choices ? '待命已确认' : delivery[this.list.items[index]!.delivery],
           })),
-      selected: item ? item.name + ' · ' + item.agent.slice(0, 8) : '',
+      selected: item ? (item.name.trim() || '未命名设备') + ' · ' + item.agent.slice(0, 8) : '',
       adding: this.selection?.requested ?? false,
     }
   }

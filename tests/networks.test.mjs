@@ -555,3 +555,130 @@ test('a mixed Pro downgrade forecasts the frozen mainland configuration being re
   assert.ok(panel.rows[2].frozen)
   await page.onHide()
 })
+
+test('network request labels follow Agent V1 Unicode boundaries, including older byte-order marks', () => {
+  const read = (name) =>
+    intents.readList(
+      JSON.stringify({
+        ...requestsPage,
+        items: [{ ...entry, device_name: name }],
+      }),
+      a,
+      5,
+    )
+  for (const name of ['\ufeff边界', '旧名称\ufeff', '\ufeff', '\ufeff' + '🛰'.repeat(79)]) {
+    assert.equal(read(name).items[0].name, name)
+  }
+  for (const name of [
+    ' message',
+    'name\u3000',
+    '\u0085test',
+    '\u202eabc',
+    'abc\0d',
+    '\ufeff' + '🛰'.repeat(80),
+  ]) {
+    assert.throws(() => read(name))
+  }
+})
+
+const generatedID = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
+const requestRows = Array.from({ length: 64 }, (_, i) => ({
+  ...entry,
+  device_id: generatedID(i + 1000),
+  agent_id: generatedID(i + 100),
+}))
+const many = { ...requestsPage, items: requestRows, next: requestRows[63].agent_id }
+const lookup = requestPath + '/candidates'
+const pair = { device_id: observed.device_id, agent_id: observed.agent_id }
+const freeSet = { network_id: a, revision: 5, forwarding: false, items: [] }
+test('both ends of a multi-page device request list intersect a single online set before offering candidates', async () => {
+  for (const last of [true, false]) {
+    const { page, requests } = await startPage({
+      respond(path) {
+        if (path === 'networks') return net(view)
+        if (path === requestPath) return net(many)
+        if (path === requestPath + '?after=' + many.next)
+          return net({
+            ...requestsPage,
+            items: [{ ...entry, agent_id: generatedID(300), device_id: generatedID(1300) }],
+          })
+        if (path === lookup) return net(freeSet)
+      },
+    })
+    if (last) await click(page, 'next')
+    await click(page, 'choose')
+    assert.equal(page.data.networkPanel.devices.mode, 'choose')
+    assert.deepEqual(page.data.networkPanel.devices.rows, [])
+    assert.equal(requests.filter((r) => r.url.endsWith(lookup)).length, 1)
+    assert.equal(requests.filter((r) => r.url.includes('?after=')).length, Number(last))
+    assert.ok(requests.every((r) => r.method !== 'PUT'))
+    page.onUnload()
+  }
+})
+
+test('candidate results bind to the exact revision, device and installation without weakening withdrawal', async () => {
+  for (const [response, count] of [
+    [net({ ...freeSet, items: [pair] }), 1],
+    [net({ ...freeSet, items: [{ ...pair, agent_id: generatedID(400) }] }), 0],
+    [net({ ...freeSet, items: [pair, pair] }), -1],
+    [net({ ...freeSet, revision: 6, items: [pair] }), -1],
+    [net({ ...freeSet, network_id: b, items: [pair] }), -1],
+    [net({ ...freeSet, forwarding: true, items: [pair] }), -1],
+    [net({ ...freeSet, items: [{ ...pair, relay: 'private' }] }), -1],
+    [net({ error: { code: 'not_found' } }, 404), -1],
+  ]) {
+    const { page, requests } = await startPage({
+      respond(path) {
+        if (path === 'networks') return net(view)
+        if (path === requestPath) return net(many)
+        if (path === lookup) return response
+      },
+    })
+    await click(page, 'choose')
+    if (count < 0) {
+      assert.notEqual(page.data.networkPanel.devices?.mode, 'choose')
+      assert.match(page.data.networkPanel.feedback, /刷新/)
+    } else {
+      assert.equal(page.data.networkPanel.devices.rows.length, count)
+    }
+    assert.ok(requests.every((r) => r.method !== 'PUT'))
+    page.onUnload()
+  }
+})
+
+test('a legacy service without cross-page lookup cannot offer duplicates or block a visible withdrawal', async () => {
+  const { page, requests } = await startPage({
+    respond(path) {
+      if (path === 'networks') return net(view)
+      if (path === requestPath) return net(many)
+      if (path === lookup) return net({ error: { code: 'not_found' } }, 404)
+    },
+  })
+  await click(page, 'choose')
+  assert.equal(page.data.networkPanel.devices.mode, 'list')
+  await click(page, 'withdraw', '0')
+  assert.equal(page.data.networkPanel.devices.mode, 'confirm')
+  assert.equal(page.data.networkPanel.devices.adding, false)
+  assert.ok(requests.every((r) => r.method !== 'PUT'))
+  page.onUnload()
+})
+test('online exclusions accept the listener capacity and reject any extra item even within the byte limit', async () => {
+  for (const n of [128, 129]) {
+    const items = Array.from({ length: n }, (_, i) => ({
+      device_id: generatedID(i + 3000),
+      agent_id: generatedID(i + 4000),
+    }))
+    const reply = { ...freeSet, items }
+    assert.ok(Buffer.byteLength(JSON.stringify(reply)) <= 16384)
+    const { page } = await startPage({
+      respond(path) {
+        if (path === 'networks') return net(view)
+        if (path === requestPath) return net(many)
+        if (path === lookup) return net(reply)
+      },
+    })
+    await click(page, 'choose')
+    assert.equal(page.data.networkPanel.devices?.mode === 'choose', n === 128)
+    page.onUnload()
+  }
+})

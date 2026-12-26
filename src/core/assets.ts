@@ -67,6 +67,14 @@ export function label(value: unknown, max: number, min = 1): string {
   return s
 }
 
+// Agent V1 uses Unicode White_Space. ECMAScript additionally trims
+// U+FEFF. The extra U+0085 case on the Rust side is already a control.
+export function agentName(value: unknown) {
+  const name = label(value, 80)
+  check(!/^[^\S\ufeff]|[^\S\ufeff]$/.test(name))
+  return name
+}
+
 export function sessionInfo(value: unknown): SessionInfo {
   const data = shape(value, ['user', 'csrf_token'])
   const user = shape(data.user, ['email', 'id', 'plan'])
@@ -158,7 +166,7 @@ function agent(value: unknown): Agent {
   return {
     device_id: uuid(a.device_id),
     agent_id: uuid(a.agent_id),
-    device_name: label(a.device_name, 80),
+    device_name: agentName(a.device_name),
     online: a.online,
     ...(a.metrics === undefined ? {} : { metrics: metrics(a.metrics) }),
   }

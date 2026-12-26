@@ -1,5 +1,5 @@
 import { errorCode } from './account'
-import { agents, withRoutes, label } from './assets'
+import { agents, withRoutes, agentName } from './assets'
 import { Fault, check } from './fault'
 import { integer, oneOf, parse, shape, uuid } from './json'
 import type { Snapshot } from './networks'
@@ -21,6 +21,7 @@ export interface List {
   revision: number
   items: Entry[]
   next: string
+  paged: boolean
 }
 export interface RequestControl {
   read(before: Snapshot, id: string, after?: string): Promise<List>
@@ -71,8 +72,8 @@ export function readList(raw: string, id: string, revision: number, after = ''):
     const row = shape(value, ['device_id', 'agent_id', 'device_name', 'delivery', 'requested_at'])
     const device = uuid(row.device_id),
       agent = uuid(row.agent_id)
-    const name = label(row.device_name, 80)
-    check(name.trim() === name && !seen.has(device) && agent > last)
+    const name = agentName(row.device_name)
+    check(!seen.has(device) && agent > last)
     seen.add(device)
     last = agent
     return {
@@ -85,7 +86,28 @@ export function readList(raw: string, id: string, revision: number, after = ''):
   })
   const next = data.next === null ? '' : uuid(data.next)
   check(!next || (items.length === 64 && next === last))
-  return { id, revision, items, next }
+  return { id, revision, items, next, paged: !!(next || after) }
+}
+
+// Only a multiple-page picker needs this second, bounded membership check.
+// It narrows the live standby set, never authorizes a route or a write.
+function freeInstallations(reply: Response, page: List) {
+  check(reply.status === 200 && reply.cacheControl === 'no-store', 'unavailable')
+  const data = shape(parse(reply.body, 16384), ['network_id', 'revision', 'forwarding', 'items'])
+  check(uuid(data.network_id) === page.id && data.forwarding === false)
+  check(integer(data.revision, 1) === page.revision, 'conflict')
+  check(Array.isArray(data.items) && data.items.length <= 128)
+  const free = new Map<string, string>()
+  let last = ''
+  for (const item of data.items) {
+    const fields = shape(item, ['device_id', 'agent_id'])
+    const device = uuid(fields.device_id),
+      agent = uuid(fields.agent_id)
+    check(!free.has(device) && agent > last)
+    free.set(device, agent)
+    last = agent
+  }
+  return free
 }
 
 function locate(before: Snapshot, id: string, revision: number) {
@@ -126,9 +148,13 @@ export function requestControl(actions: Actions): RequestControl {
           if (!page.items.some((other) => same(other, target))) result.push(target)
         }
       }
+      const free =
+        page.paged && result.length
+          ? freeInstallations(await actions.get(path(page.id) + '/candidates'), page)
+          : undefined
       await actions.verify(before.plan)
       actions.current()
-      return result
+      return free ? result.filter((row) => free.get(row.device) === row.agent) : result
     },
     async change(before, page, target, requested) {
       const network = locate(before, page.id, page.revision)

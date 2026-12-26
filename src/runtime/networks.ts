@@ -237,6 +237,12 @@ export class NetworkPanel {
         this.hooks.expired()
         return
       }
+      if (action === 'choose' && code === 'unavailable' && this.devices && this.fresh()) {
+        // A legacy service or offline picker must not block withdrawing a
+        // visible request. The write still requires a current revision.
+        this.feedback = '暂时无法核对候选设备，请刷新后重试。仍可撤回当前申请。'
+        return
+      }
       this.stale(
         code === 'unapproved'
           ? '当前节点与私网分区不一致，请刷新核对。'

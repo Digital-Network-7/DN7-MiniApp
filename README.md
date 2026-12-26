@@ -20,7 +20,7 @@ For an existing account, select **Link existing account** before registration. T
 
 [Private networks](src/pages/hosts/networks.wxml) in the local fixture use the [Server network API](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/networks.md) shared with WebApp. Choose a permanent region, preview freezes at subscription expiry, change retention order, or remove a configuration after confirming the exact target. Reopen the panel after five minutes, a membership boundary or a lost write confirmation. It discards stale actions and never replays a write automatically.
 
-Open **Device requests** to select an Agent with confirmed standby. Review its name and identifier before submitting. Refresh for the Relay receipt. A receipt confirms delivery of the notice. You can withdraw an existing request even after the device goes offline or the network freezes.
+Open **Device requests** to select an Agent with confirmed standby. Review its name and identifier before submitting. Refresh for the Relay receipt. A receipt confirms delivery of the notice. You can withdraw an existing request even after the device goes offline or the network freezes. For a list with multiple pages, the picker checks the current revision across the network to exclude requests on other pages. If an older Server lacks that check, you can still withdraw listed requests.
 
 No configuration starts a socket or an SSH session. Packet forwarding and device admission are disabled. The disconnected default build makes no calls. The workspace lists Agent devices before SSH hosts within the same favorites group.
 
