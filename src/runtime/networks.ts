@@ -1,3 +1,4 @@
+import { DeviceRequests, type DeviceView } from './network-requests'
 import { problem, check } from '../core/fault'
 import { oneOf } from '../core/json'
 import {
@@ -11,7 +12,7 @@ import {
 } from '../core/networks'
 import type { Clock } from '../core/terminal'
 
-type Page = 'view' | 'new' | 'remove' | 'order' | 'stale'
+type Page = 'devices' | 'view' | 'new' | 'remove' | 'order' | 'stale'
 type Row = {
   key: string
   name: string
@@ -34,6 +35,7 @@ export interface NetworkView {
   create: boolean
   target: string
   changed: boolean
+  devices: DeviceView | null
 }
 interface Hooks {
   nonce(): string
@@ -53,6 +55,7 @@ export class NetworkPanel {
   private current: Snapshot | undefined
   private order: string[] = []
   private target = ''
+  private devices: DeviceRequests | undefined
   private start = 0
   private due = 0
   private cancel: (() => void) | undefined
@@ -71,6 +74,7 @@ export class NetworkPanel {
     this.cancel?.()
     this.cancel = undefined
     this.current = undefined
+    this.devices = undefined
     this.order = []
     this.target = ''
   }
@@ -111,7 +115,7 @@ export class NetworkPanel {
     this.token = this.hooks.nonce()
     const data = this.current
     const rows: Row[] = []
-    if (data && !this.busy) {
+    if (data && !this.busy && !this.devices) {
       const now = project(data.plan, data.items, this.order)
       const later = project('free', data.items, this.order)
       for (const row of sorted(data.items, this.order)) {
@@ -138,6 +142,7 @@ export class NetworkPanel {
       page: this.page,
       busy: this.busy,
       rows,
+      devices: !this.busy && data && this.devices ? this.devices.view(data) : null,
       feedback: this.feedback,
       usage: data
         ? plans[data.plan] + ' · 已用 ' + (data.limit - data.remaining) + ' / ' + data.limit
@@ -199,6 +204,51 @@ export class NetworkPanel {
       this.draw()
     }
   }
+  private fresh() {
+    const now = this.clock.now()
+    return Number.isSafeInteger(now) && now >= this.start && now < this.due
+  }
+  private async deviceAction(data: Snapshot, action: string, key: string, id?: string) {
+    this.busy = true
+    this.draw()
+    const started = this.clock.now()
+    try {
+      const outcome = id
+        ? { next: await DeviceRequests.open(this.api, data, id), saved: undefined }
+        : await this.devices!.act(data, action, key)
+      if (this.closed) return
+      if (outcome.saved) {
+        this.feedback = outcome.saved.message
+        this.accept(outcome.saved.data, started)
+        if (!this.current) return
+      } else if (!this.fresh()) {
+        this.stale('配置时效已过，请刷新核对。')
+        return
+      }
+      this.devices = outcome.next
+      this.page = 'devices'
+    } catch (error) {
+      if (this.closed) return
+      const code = problem(error)
+      if (code === 'wrong-session') {
+        this.close()
+        this.hooks.expired()
+        return
+      }
+      this.stale(
+        code === 'unapproved'
+          ? '当前节点与私网分区不一致，请刷新核对。'
+          : code === 'conflict'
+            ? '私网或设备已变化，请刷新核对。'
+            : action === 'commit'
+              ? '请先刷新核对申请，系统不会自动重试。'
+              : '暂时无法读取设备申请，请刷新核对。',
+      )
+    } finally {
+      this.busy = false
+      this.draw()
+    }
+  }
   async act(token: string, action: string, key = '', form?: Record<string, unknown>) {
     if (this.closed || this.busy || !this.token || token !== this.token) return
     if (action === 'exit') {
@@ -212,8 +262,7 @@ export class NetworkPanel {
     }
     const data = this.current
     if (!data) return
-    const now = this.clock.now()
-    if (!Number.isSafeInteger(now) || now < this.start || now >= this.due) {
+    if (!this.fresh()) {
       this.stale('请刷新后重新核对配置。')
       this.draw()
       return
@@ -222,11 +271,20 @@ export class NetworkPanel {
     const ids = sorted(data.items, this.order).map((row) => row.id)
     const index = Number(key)
     const chosen = String(index) === key && Number.isSafeInteger(index) ? ids[index] : undefined
+    if (this.page === 'devices' && action !== 'back') {
+      await this.deviceAction(data, action, key)
+      return
+    }
     if (action === 'back') {
+      this.devices = undefined
       this.page = 'view'
       this.order = preferences(data.items)
       this.target = ''
     } else if (this.page === 'view') {
+      if (action === 'devices' && chosen) {
+        await this.deviceAction(data, action, key, chosen)
+        return
+      }
       if (action === 'new' && data.remaining) this.page = 'new'
       if (action === 'order' && ids.length > 1) this.page = 'order'
       if (action === 'remove' && chosen) {

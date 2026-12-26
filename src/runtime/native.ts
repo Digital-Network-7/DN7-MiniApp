@@ -2,6 +2,7 @@ import { decode, FRAME, JSON_BYTES, length } from '../core/binary'
 import { check, Fault } from '../core/fault'
 import { MAX_HOST_KEY_BYTES } from '../core/hostkeys'
 import { uuid } from '../core/json'
+import { isRequest, REQUEST_BYTES } from '../core/network-requests'
 import type { Http, NewId, Request, Response } from '../core/server'
 import type { Clock, Connection, Events, Frame } from '../core/terminal'
 import type { Settings } from './settings'
@@ -68,7 +69,7 @@ function header(headers: Record<string, string>, key: string) {
   return value
 }
 
-function response(value: Reply, path: string): Response {
+function response(value: Reply, path: string, method: Request['method']): Response {
   const keys = path.startsWith('/api/v1/host-keys/')
   const network = path === '/api/v1/networks' || path.startsWith('/api/v1/networks/')
   const monitoring = path.startsWith('/api/v1/agent/monitoring/')
@@ -97,7 +98,9 @@ function response(value: Reply, path: string): Response {
           : monitoring
             ? 65536
             : network
-              ? 16384
+              ? method === 'GET' && isRequest(path.slice('/api/v1'.length), true)
+                ? REQUEST_BYTES
+                : 16384
               : sensitive
                 ? 4096
                 : 512 * 1024),
@@ -347,7 +350,7 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
             if (finished) return
             close()
             try {
-              resolve(response(value, request.path))
+              resolve(response(value, request.path, request.method))
             } catch {
               reject(new Fault())
             }

@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ids, utc, tick } from './shared.mjs'
-import { user, host } from './catalog.mjs'
+import { user, host, observed, standby } from './catalog.mjs'
 import { scenario, select } from './scenario.mjs'
 import { reply } from './ports.mjs'
 import wire from '../dist/core/networks.js'
+import intents from '../dist/core/network-requests.js'
 
-const [a, b, c] = ids.slice(7)
+const [a, b, c] = ids.slice(9)
 const now = utc / 1000
 const first = {
   id: a,
@@ -257,5 +258,227 @@ test('the disconnected build makes no network or socket attempt', async () => {
   await page.manageNetworks()
   assert.equal(page.data.networkPanel, null)
   assert.equal(requests.length + sockets.length, 0)
+  page.onUnload()
+})
+
+const requestPath = 'networks/' + a + '/requests'
+const entry = {
+  device_id: observed.device_id,
+  agent_id: observed.agent_id,
+  device_name: observed.device_name,
+  requested_at: now,
+  delivery: 'pending',
+}
+const requestsPage = { network_id: a, revision: 5, items: [entry], next: null, forwarding: false }
+const startPage = async (options) => {
+  const result = scenario(options)
+  await result.page.onShow()
+  await result.page.manageNetworks()
+  await click(result.page, 'devices', '1')
+  return result
+}
+
+test('request pages cap each response, reject mismatched bindings and reserve the larger limit for exact routes', () => {
+  const generated = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
+  const items = Array.from({ length: 64 }, (_, i) => ({
+    ...entry,
+    device_name: '北'.repeat(80),
+    agent_id: generated(i + 1),
+    device_id: generated(i + 100),
+  }))
+  const full = { ...requestsPage, items, next: generated(64) }
+  const parse = (value) => intents.readList(JSON.stringify(value), a, 5)
+  assert.ok(Buffer.byteLength(JSON.stringify(full)) > 16384)
+  assert.equal(parse(full).next, generated(64))
+  for (const patch of [
+    { network_id: b },
+    { forwarding: true },
+    { revision: 6 },
+    { next: generated(3) },
+    { items: [...items, entry] },
+    { items: items.slice().reverse() },
+    { items: [{ ...entry, delivery: 'enabled' }], next: null },
+    { items: [items[0], { ...items[1], device_id: items[0].device_id }], next: null },
+  ])
+    assert.throws(() => parse({ ...full, ...patch }))
+  assert.throws(() => intents.readList(JSON.stringify(full), a, 5, generated(1)))
+  assert.throws(() =>
+    intents.readList(
+      JSON.stringify(full).replace('"forwarding":', '"forwarding":false,"forwarding":'),
+      a,
+      5,
+    ),
+  )
+  assert.equal(intents.isRequest('/' + requestPath), true)
+  assert.equal(intents.isRequest('/' + requestPath + '?after=' + b, true), true)
+  for (const path of [
+    '/networks/' + a,
+    '/networks/order',
+    '/' + requestPath + '?after=' + b,
+    '/' + requestPath + '/',
+    '/networks/../requests',
+  ])
+    assert.equal(intents.isRequest(path), false)
+})
+
+test('confirmation binds a ready installation, keeps IDs private and needs no route to withdraw', async () => {
+  let revision = 5
+  let present = false
+  let confirmed = false
+  let online = true
+  const writes = []
+  const { page, patches, sockets } = await startPage({
+    respond(path, req) {
+      if (path === 'networks') return net({ ...view, revision })
+      if (path === 'agent/routes' && !online) return net({ items: [] })
+      if (path !== requestPath) return
+      if (req.method === 'GET')
+        return net({
+          ...requestsPage,
+          revision,
+          items: present ? [{ ...entry, delivery: confirmed ? 'acknowledged' : 'pending' }] : [],
+        })
+      const input = JSON.parse(req.data)
+      writes.push({ input, version: req.header['If-Match'], csrf: req.header['X-CSRF-Token'] })
+      present = input.requested
+      return net({
+        network_id: a,
+        agent_id: entry.agent_id,
+        device_id: entry.device_id,
+        requested: present,
+        revision: ++revision,
+        forwarding: false,
+      })
+    },
+  })
+  const list = () => page.data.networkPanel.devices
+  assert.equal(list().mode, 'list')
+  await click(page, 'choose')
+  assert.equal(list().rows[0].name, entry.device_name)
+  const stale = page.data.networkPanel.token
+  await click(page, 'request', '0')
+  await click(page, 'commit', '', stale)
+  assert.equal(writes.length, 0)
+  await click(page, 'cancel')
+  await click(page, 'request', '0')
+  const confirmation = page.data.networkPanel.token
+  await click(page, 'commit')
+  await click(page, 'commit', '', confirmation)
+  assert.equal(list().rows[0].status, '等待节点回执')
+  assert.equal(writes.length, 1)
+  assert.deepEqual(writes[0], {
+    version: '"5"',
+    csrf: user.csrf_token,
+    input: { agent_id: entry.agent_id, device_id: entry.device_id, confirm: true, requested: true },
+  })
+  confirmed = true
+  online = false
+  await click(page, 'refresh')
+  assert.equal(list().rows[0].status, '节点已确认通知')
+  await click(page, 'withdraw', '0')
+  await click(page, 'commit')
+  assert.equal(writes[1].input.requested, false)
+  assert.equal(writes[1].version, '"6"')
+  assert.equal(list().rows.length, 0)
+  for (const secret of [a, entry.agent_id, user.csrf_token])
+    assert.ok(!JSON.stringify(patches).includes(secret))
+  // The hosts page keys each asset by device ID. The request sheet only sees local row indices.
+  assert.ok(!JSON.stringify(patches.map((patch) => patch.networkPanel)).includes(entry.device_id))
+  assert.equal(sockets.length, 0)
+  page.onUnload()
+})
+
+test('only current standby proofs can appear as candidates, and frozen networks never offer new requests', async () => {
+  const { page } = await startPage({
+    respond(path) {
+      if (path === 'networks') return net(view)
+      if (path === 'agent/routes') return net({ items: [{ ...standby, agent_id: c }] })
+      if (path === requestPath) return net({ ...requestsPage, items: [] })
+      if (path === 'networks/' + b + '/requests') return net({ ...requestsPage, network_id: b })
+    },
+  })
+  await click(page, 'choose')
+  assert.deepEqual(page.data.networkPanel.devices.rows, [])
+  await click(page, 'back')
+  await click(page, 'devices', '2')
+  await click(page, 'choose')
+  assert.equal(page.data.networkPanel.devices.frozen, true)
+  assert.equal(page.data.networkPanel.devices.mode, 'list')
+  await click(page, 'withdraw', '0')
+  assert.equal(page.data.networkPanel.devices.adding, false)
+  page.onUnload()
+})
+
+for (const [code, stage] of [
+  ['network_region', 'ready'],
+  ['csrf_invalid', 'expired'],
+  ['unknown', 'expired'],
+]) {
+  test('only a typed region denial preserves the login (' + code + ')', async () => {
+    const { page, requests } = await startPage({
+      respond(path, req) {
+        if (path === 'networks') return net(view)
+        if (path !== requestPath) return
+        return req.method === 'PUT'
+          ? net({ error: { code } }, 403)
+          : net({ ...requestsPage, items: [] })
+      },
+    })
+    await click(page, 'choose')
+    await click(page, 'request', '0')
+    await click(page, 'commit')
+    assert.equal(requests.filter((req) => req.method === 'PUT').length, 1)
+    if (stage === 'ready') {
+      assert.match(page.data.networkPanel.feedback, /分区不一致/)
+      await click(page, 'reload')
+      assert.equal(page.data.networkPanel.page, 'view')
+    } else {
+      assert.ok(!page.data.networkPanel)
+    }
+    page.onUnload()
+  })
+}
+
+test('a lost request reply cannot retry, reloading reconciles the stored intent', async () => {
+  let revision = 5
+  const { page, requests } = await startPage({
+    respond(path, req) {
+      if (path === 'networks') return net({ ...view, revision })
+      if (path !== requestPath) return
+      if (req.method === 'GET')
+        return net({ ...requestsPage, revision, items: revision === 5 ? [] : [entry] })
+      revision++
+      req.fail()
+      return false
+    },
+  })
+  await click(page, 'choose')
+  await click(page, 'request', '0')
+  const token = page.data.networkPanel.token
+  await click(page, 'commit')
+  assert.equal(page.data.networkPanel.page, 'stale')
+  assert.match(page.data.networkPanel.feedback, /不会自动重试/)
+  await click(page, 'commit', '', token)
+  await click(page, 'reload')
+  await click(page, 'devices', '1')
+  assert.equal(page.data.networkPanel.devices.rows[0].name, entry.device_name)
+  assert.equal(requests.filter((request) => request.method === 'PUT').length, 1)
+  page.onUnload()
+})
+
+test('a pending withdrawal is discarded when its snapshot expires', async () => {
+  const { page, time, requests } = await startPage({
+    respond(path) {
+      if (path === 'networks') return net(view)
+      if (path === requestPath) return net(requestsPage)
+    },
+  })
+  await click(page, 'withdraw', '0')
+  const token = page.data.networkPanel.token
+  time.advance(300_000)
+  assert.equal(page.data.networkPanel.page, 'stale')
+  assert.ok(!JSON.stringify(page.data.networkPanel).includes(entry.device_name))
+  await click(page, 'commit', '', token)
+  assert.equal(requests.filter((request) => request.method === 'PUT').length, 0)
   page.onUnload()
 })

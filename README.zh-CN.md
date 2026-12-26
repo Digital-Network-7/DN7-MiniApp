@@ -18,6 +18,8 @@ DN7 Mini App 是第七网络的手机端小程序，与已登录的 Server 账�
 
 本机联调的[私有网络页面](src/pages/hosts/networks.wxml)与 WebApp 共用 [Server 私网接口](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/networks.zh-CN.md)。创建时固定分区，支持查看到期冻结清单、调整保留顺序、核对目标后删除配置。超过五分钟、跨越会员提醒或到期时点、写入结果不确定时，需要重新获取清单。页面拒绝旧操作，不会自动重复提交。
 
+在**设备申请**里选择已确认待命的 Agent，核对名称和标识后提交。刷新后可查看 Relay 回执。回执只表示节点已处理通知。设备离线或私网冻结后仍可撤回申请。
+
 私网配置不会创建数据连接或发起 SSH。设备接入和流量转发尚未开放。默认离线构建不发出请求。设备列表保留收藏和最近使用次序，同等收藏状态下优先显示 Agent。
 
 ## Agent 历史与告警
@@ -123,13 +125,15 @@ npm run test:enrollment -- ../DN7-Server/target/debug/dn7-server
 
 ## 本机待命验证
 
-[待命验证脚本](scripts/test-standby.py)复用本机的 [Agent 联调工具](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab)，需要 Linux 或 macOS 和 Python 3。先构建 Server 与 Relay，再在 DN7-Agent 运行 `cargo build --locked -p dn7-agent-local --bins --examples` 构建 Agent 与材料生成器。预留回环端口 18444、18446、17446、19092。已验证的组合为 Server `f23dc7f`、Relay `1040b90`、Agent `0686c2a`。
+[待命验证脚本](scripts/test-standby.py)复用本机的 [Agent 联调工具](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab)，需要 Linux 或 macOS 和 Python 3。先构建 Server 与 Relay，再在 DN7-Agent 运行 `cargo build --locked -p dn7-agent-local --bins --examples` 构建 Agent 与材料生成器。预留回环端口 18444、18446、17446、19092。已验证的组合为 Server `fd1d9b9`、Relay `bf4f638`、Agent `0bf0c03`。
 
 ```sh
 npm run test:standby -- ../DN7-Agent/tools/local/lab \
   ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug/dn7-relay \
   ../DN7-Agent/target/debug/dn7-agent-local ../DN7-Agent/target/debug/examples/provision
 ```
+
+在命令末尾追加 `--networks` 并预留回环端口 18448，可从移动端页面发起申请，核对独立 Relay 进程的回执并撤回申请。
 
 测试使用两个一次性账户、临时数据库和独立的本机证书，验证设备离线、在线且未连接 Relay、待命就绪三个状态，检查另一账户不可见，撤销后原账户不再显示设备。临时会话仅经私有管道交给 Node 测试适配器。应用构建产物中不含账户凭据。
 
@@ -147,7 +151,7 @@ npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/targ
 
 ## 本机 SFTP 验证
 
-[文件联调脚本](scripts/test-files.mjs)复用前述终端环境，另需安装 OpenSSH 的 `sftp-server`，并预留回环端口 17445、18445、19091。已验证的组合为 Server `f23dc7f`、Relay `1040b90`，Relay 联调工具与二进制取自同一次提交。
+[文件联调脚本](scripts/test-files.mjs)复用前述终端环境，另需安装 OpenSSH 的 `sftp-server`，并预留回环端口 17445、18445、19091。已验证的组合为 Server `fd1d9b9`、Relay `bf4f638`，Relay 联调工具与二进制取自同一次提交。
 
 ```sh
 npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
@@ -157,7 +161,7 @@ npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/
 
 ## 本机 SSH 主机密钥验证
 
-沿用 SFTP 回环环境，使用 Server `f23dc7f` 与 Relay `1040b90`。[Node 测试脚本](scripts/test-host-keys.mjs)通过 `--host-keys --files --metered` 启动本机测试环境。测试脚本从一次性测试目录独立获取预期指纹，页面仅从 Server 获取候选记录。
+沿用 SFTP 回环环境，使用 Server `fd1d9b9` 与 Relay `bf4f638`。[Node 测试脚本](scripts/test-host-keys.mjs)通过 `--host-keys --files --metered` 启动本机测试环境。测试脚本从一次性测试目录独立获取预期指纹，页面仅从 Server 获取候选记录。
 
 ```sh
 npm run test:host-keys -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug

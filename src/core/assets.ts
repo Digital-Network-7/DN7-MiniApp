@@ -59,7 +59,7 @@ export interface Catalog {
   agentEnabled: boolean
 }
 
-function label(value: unknown, max: number, min = 1): string {
+export function label(value: unknown, max: number, min = 1): string {
   const s = text(value, max, min)
   check(!/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(s))
   return s

@@ -12,6 +12,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("agent_lab", "server", "relay", "agent", "provision"):
         parser.add_argument(name, type=lambda value: Path(value).resolve(strict=True))
+    parser.add_argument("--networks", action="store_true")
     args = parser.parse_args()
     # Use the matching, reviewed Agent fixture rather than reimplementing the
     # owner challenge or creating a second test enrollment mechanism.
@@ -23,6 +24,8 @@ def main():
 
     for fixed in (18444, 18446, 17446, 19092):
         unused_port(fixed)
+    if args.networks:
+        unused_port(18448)
     port = unused_port()
 
     def inspect(owner, expect):
@@ -40,7 +43,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="dn7-mini-standby-") as work:
         fixture = Path(work) / "material"
         subprocess.run(
-            [args.provision, fixture, "--routes"], check=True,
+            [args.provision, fixture, "--routes", *(["--networks"] if args.networks else [])], check=True,
             stdout=subprocess.DEVNULL, timeout=10,
         )
         state = Path(work) / "database"
@@ -66,6 +69,11 @@ def main():
                     )
                     inspect(owner, "ready")
                     inspect(other, "empty")
+                    if args.networks:
+                        with process([args.relay, "--local-networks", fixture / "relay-network"]) as receiver:
+                            inspect(owner, "networks")
+                            check(receiver.poll() is None, "network receiver")
+                            print("Mobile network request, notice receipt and withdrawal passed.")
                     owner.operation("revoke", "agent.revoke", binding, "agent.revoke_confirmed")
                     check(active.wait(timeout=10) != 0, "revocation")
                     inspect(owner, "empty")

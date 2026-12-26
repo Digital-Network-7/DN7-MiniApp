@@ -1,3 +1,4 @@
+import type { RequestControl } from './network-requests'
 import { check } from './fault'
 import { shape, uuid, text, oneOf, integer, parse } from './json'
 
@@ -121,6 +122,7 @@ export function networks(raw: string) {
 }
 export type Snapshot = ReturnType<typeof networks>
 export interface NetworkControl {
+  readonly requests: RequestControl
   load(): Promise<Snapshot>
   update(before: Snapshot, edit: Edit): Promise<Snapshot>
 }

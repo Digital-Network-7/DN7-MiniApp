@@ -1,7 +1,7 @@
 <template name="networks">
   <view class="section">
     <text class="title">私有网络</text>
-    <button wx:if="{{!net.busy}}" class="plan-refresh" bindtap="networkAction" data-token="{{net.token}}" data-action="reload">刷新</button>
+    <button wx:if="{{!net.busy && net.page !== 'devices'}}" class="plan-refresh" bindtap="networkAction" data-token="{{net.token}}" data-action="reload">刷新</button>
   </view>
   <view wx:if="{{net.busy}}" class="net-card">正在核对配置…</view>
   <view wx:else>
@@ -10,11 +10,49 @@
     <block wx:else>
       <view class="net-card">
         <text class="net-heading">{{net.usage}}</text>
-        <text class="net-hint">每网设备数不限。当前仅保存配置，尚未开放设备接入和流量转发。</text>
+        <text class="net-hint">每网设备数不限。可保存配置和设备申请，尚未开放私网互通。</text>
         <text wx:if="{{net.ends}}" class="net-hint">会员到期时间　{{net.ends}}</text>
         <text wx:if="{{net.notice}}" class="net-warning">{{net.notice}}</text>
       </view>
-      <form wx:if="{{net.page === 'new'}}" data-token="{{net.token}}" bindsubmit="networkSubmit">
+      <block wx:if="{{net.page === 'devices' && net.devices}}">
+        <view class="net-card">
+          <text class="net-heading">{{net.devices.name}} · 设备申请</text>
+          <text wx:if="{{net.devices.frozen}}" class="net-warning">已冻结，仍可撤回申请。</text>
+          <text class="net-hint">申请只记录加入意向。回执表示节点已处理通知，设备仍不能通过私网互通。</text>
+        </view>
+        <block wx:if="{{net.devices.mode === 'confirm'}}">
+          <view class="net-card">
+            <text class="net-heading">{{net.devices.selected}}</text>
+            <text class="net-hint">{{net.devices.adding ? '为这次安装提交申请？更换或撤销安装后，申请会自动移除。' : '撤回这台设备的申请？其他私网和 Agent 管理不受影响。'}}</text>
+          </view>
+          <view class="net-buttons">
+            <button data-token="{{net.token}}" data-action="cancel" bindtap="networkAction">取消</button>
+            <button data-token="{{net.token}}" data-action="commit" bindtap="networkAction" class="{{net.devices.adding ? 'net-primary' : 'net-danger'}}">{{net.devices.adding ? '确认申请' : '确认撤回'}}</button>
+          </view>
+        </block>
+        <block wx:else>
+          <text wx:if="{{net.devices.mode === 'choose'}}" class="net-hint">仅显示待命已确认的设备，提交时由 Server 复核分区和节点能力。</text>
+          <text wx:if="{{!net.devices.rows.length}}" class="net-feedback">{{net.devices.mode === 'choose' ? '暂无可申请的待命设备' : '暂无设备申请'}}</text>
+          <view wx:for="{{net.devices.rows}}" wx:key="key" class="net-card">
+            <text class="net-heading">{{item.name}}</text>
+            <text class="net-hint">{{item.detail}} · {{item.status}}</text>
+            <view class="net-buttons">
+              <button wx:if="{{net.devices.mode === 'choose'}}" class="net-primary" data-id="{{item.key}}" data-token="{{net.token}}" data-action="request" bindtap="networkAction" aria-label="申请 {{item.name}}">申请</button>
+              <button wx:else data-id="{{item.key}}" data-token="{{net.token}}" data-action="withdraw" bindtap="networkAction" aria-label="撤回 {{item.name}}">撤回</button>
+            </view>
+          </view>
+          <view wx:if="{{net.devices.mode === 'list'}}" class="net-buttons">
+            <button data-token="{{net.token}}" data-action="refresh" bindtap="networkAction">刷新申请</button>
+            <button wx:if="{{net.devices.more}}" data-token="{{net.token}}" data-action="next" bindtap="networkAction">下一页</button>
+            <button wx:if="{{!net.devices.frozen}}" class="net-primary" data-token="{{net.token}}" data-action="choose" bindtap="networkAction">选择待命设备</button>
+          </view>
+          <view class="net-buttons">
+            <button wx:if="{{net.devices.mode === 'choose'}}" data-token="{{net.token}}" data-action="list" bindtap="networkAction">返回申请</button>
+            <button data-token="{{net.token}}" data-action="back" bindtap="networkAction">返回私网</button>
+          </view>
+        </block>
+      </block>
+      <form wx:elif="{{net.page === 'new'}}" data-token="{{net.token}}" bindsubmit="networkSubmit">
         <view class="net-card">
           <text class="net-heading">私网名称</text>
           <input aria-label="私网名称" name="name" placeholder="1 至 48 个字符" maxlength="96" class="net-input" />
@@ -52,6 +90,9 @@
           <text class="{{item.frozen ? 'net-warning' : 'net-ok'}}">{{item.region}} · {{item.current}}</text>
           <text wx:if="{{item.change}}" class="net-warning">保存后立即变更</text>
           <text wx:if="{{item.later}}" class="net-hint">到期后 · {{item.later}}</text>
+          <view wx:if="{{net.page === 'view'}}" class="net-buttons">
+            <button data-token="{{net.token}}" data-id="{{item.key}}" data-action="devices" bindtap="networkAction" aria-label="设备申请 {{item.name}}">设备申请</button>
+          </view>
           <view wx:if="{{net.page === 'order'}}" class="net-buttons">
             <button disabled="{{index === 0}}" data-action="up" data-id="{{item.key}}" data-token="{{net.token}}" bindtap="networkAction" aria-label="上移 {{item.name}}">上移</button>
             <button disabled="{{index + 1 === net.rows.length}}" data-action="down" data-id="{{item.key}}" data-token="{{net.token}}" bindtap="networkAction" aria-label="下移 {{item.name}}">下移</button>

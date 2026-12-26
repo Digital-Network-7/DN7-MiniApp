@@ -22,6 +22,7 @@ import { check, Fault } from './fault'
 import { binding, HostKeys, type ALabels, type History } from './hostkeys'
 import { Inventory } from './inventory'
 import { membership } from './membership'
+import { requestControl, isRequest } from './network-requests'
 import {
   matches,
   policy as monitorPolicy,
@@ -172,7 +173,8 @@ export class Server {
       result.status === 401 ||
       ((method === 'PUT' || path.startsWith('/host-keys/')) &&
         result.status === 403 &&
-        !(path === '/account/name' && errorCode(result) === 'current_password_invalid'))
+        !(path === '/account/name' && errorCode(result) === 'current_password_invalid') &&
+        !(isRequest(path) && errorCode(result) === 'network_region'))
     ) {
       this.clear()
       this.invalidated()
@@ -460,6 +462,16 @@ export class Server {
       return snapshot
     }
     return {
+      requests: requestControl({
+        current: () => this.current(scope.stamp),
+        get: (path) => this.exchange(scope.stamp, path),
+        put: (path, body, revision) =>
+          this.exchange(scope.stamp, path, 'PUT', body, { 'If-Match': '"' + revision + '"' }),
+        verify: async (plan) => {
+          const login = await this.verifyLogin(scope)
+          check(login.account.plan === plan, 'conflict')
+        },
+      }),
       load: async () => read(await this.exchange(scope.stamp, '/networks')),
       update: async (before, edit) => {
         const cmd = networkCommand(before, edit)
