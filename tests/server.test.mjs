@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ids, initial, grant } from './shared.mjs'
 import assets from '../dist/core/assets.js'
+import binary from '../dist/core/binary.js'
 import { peer, response } from './peer.mjs'
 
 import {
@@ -66,7 +67,9 @@ test('counter consistency and offline metrics are enforced without rounding', ()
   assert.throws(() => read({ ...observed, online: false }))
   const metrics = { ...observed.metrics }
   for (const invalid of [
-    { ...metrics, network: { ...metrics.network, receive_bps: '2' } },
+    { ...metrics, network: { ...metrics.network, receive_bps: null } },
+    { ...metrics, network: { ...metrics.network, send_bps: '18446744073709551616' } },
+    { ...metrics, network: { ...metrics.network, send_bps: 0 } },
     { ...metrics, cpu_busy_bp: 10001 },
     {
       ...metrics,
@@ -301,4 +304,50 @@ test('a sixth page or mismatched login cannot produce an account snippet catalog
   await other.client.load()
   await assert.rejects(other.client.snippets(host.id), { problem: 'wrong-session' })
   assert.equal(other.invalidated(), 1)
+})
+
+test('independent receive and send rates keep the entire inventory usable', async () => {
+  for (const delta of [
+    { receive_bps: '2' },
+    { send_bps: '16000' },
+    { receive_bps: '0', send_bps: '0' },
+  ]) {
+    const network = { ...observed.metrics.network, ...delta }
+    const agent = { ...observed, metrics: { ...observed.metrics, network } }
+    const { client } = peer((req) =>
+      req.path === '/api/v1/agent/devices' ? response({ enabled: true, items: [agent] }) : undefined,
+    )
+    const catalog = await client.load()
+    assert.deepEqual(catalog.agents[0].metrics.network, network)
+    assert.deepEqual(catalog.devices, [host])
+  }
+})
+
+test('displayed CPU, RAM and disk never round up to a threshold', async () => {
+  const library = new assets.Library()
+  const catalog = await peer().client.load()
+  const metrics = {
+    ...observed.metrics,
+    cpu_busy_bp: 8999,
+    memory: { total_bytes: '1000000', available_bytes: '100001' },
+    root_filesystem: { total_bytes: '1000000', used_bytes: '899999', available_bytes: '100001' },
+  }
+  library.update({ ...catalog, agents: [{ ...observed, metrics }] })
+  assert.match(library.list('NAS')[0].detail, /CPU 89.99% · 内存 89.99% · 磁盘 89.99%/)
+})
+
+test('ES2019 counter math agrees with exact integer division at all threshold edges', () => {
+  for (const total of [1n, 3n, 10000n, 9007199254740993n, 18446744073709551615n]) {
+    for (let threshold = 0n; threshold <= 100n; threshold++) {
+      const edge = (total * threshold) / 100n
+      for (const part of [edge - 1n, edge, edge + 1n]) {
+        if (part < 0n || part > total) continue
+        const bp = Number((part * 10000n) / total)
+        assert.equal(binary.usageBasisPoints(String(part), String(total)), bp)
+        assert.equal(binary.usageBasisPoints(String(total - part), String(total), true), bp)
+      }
+    }
+  }
+  assert.throws(() => binary.usageBasisPoints('1', '0'))
+  assert.throws(() => binary.usageBasisPoints('10', '9'))
 })

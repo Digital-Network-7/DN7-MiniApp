@@ -164,3 +164,35 @@ export function advance(total: string, bytes: number): string {
   check(Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= WINDOW)
   return sum(total, String(bytes))
 }
+
+// ES2019 runtimes cannot assume BigInt. Keep the remainder in decimal,
+// including a possible 21st intermediate digit during long division.
+function difference(a: string, b: string) {
+  let borrow = 0,
+    result = ''
+  for (let i = a.length - 1, j = b.length - 1; i >= 0; i--, j--) {
+    const digit = Number(a[i]) - Number(b[j] ?? 0) - borrow
+    borrow = digit < 0 ? 1 : 0
+    result = String(digit + 10 * borrow) + result
+  }
+  check(!borrow)
+  return result.replace(/^0+(?=\d)/, '')
+}
+
+// Match the monitor's floor(used * 10,000 / total), including full u64 values.
+export function usageBasisPoints(part: string, total: string, available = false) {
+  check(atMost(count(part), count(total)) && total !== '0')
+  let remainder = available ? difference(total, part) : part
+  if (remainder === total) return 10_000
+  let result = 0
+  for (let i = 0; i < 4; i++) {
+    result *= 10
+    if (remainder === '0') continue
+    remainder += '0'
+    while (atMost(total, remainder)) {
+      remainder = difference(remainder, total)
+      result++
+    }
+  }
+  return result
+}

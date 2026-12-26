@@ -1,4 +1,4 @@
-import { count, atMost, sum } from './binary'
+import { count, atMost, sum, usageBasisPoints } from './binary'
 import { check } from './fault'
 import { integer, oneOf, shape, text, uuid } from './json'
 
@@ -140,10 +140,9 @@ function metrics(value: unknown): Metrics {
     },
     network: { received_bytes: count(network.received_bytes), sent_bytes: count(network.sent_bytes) },
   }
-  if (network.receive_bps !== undefined || network.send_bps !== undefined) {
-    result.network.receive_bps = count(network.receive_bps)
-    result.network.send_bps = count(network.send_bps)
-  }
+  // Counter rollover and rate availability are independent by direction.
+  if (network.receive_bps !== undefined) result.network.receive_bps = count(network.receive_bps)
+  if (network.send_bps !== undefined) result.network.send_bps = count(network.send_bps)
   const { memory: ram, root_filesystem: root } = result
   check(ram.total_bytes !== '0' && atMost(ram.available_bytes, ram.total_bytes))
   check(
@@ -322,16 +321,13 @@ function description(a: Agent): string {
   const standby = a.standby === undefined ? '待命未确认' : a.standby ? '待命就绪' : '暂未待命'
   const summary = 'Agent · 在线 · ' + standby
   if (!m) return summary
-  // Rounding is solely for this short display, never protocol accounting.
-  const memory = Math.round(
-    100 * (1 - Number(m.memory.available_bytes) / Number(m.memory.total_bytes)),
-  )
-  const disk = Math.round(
-    (100 * Number(m.root_filesystem.used_bytes)) / Number(m.root_filesystem.total_bytes),
-  )
+  const memory = usageBasisPoints(m.memory.available_bytes, m.memory.total_bytes, true) / 100
+  const disk = usageBasisPoints(m.root_filesystem.used_bytes, m.root_filesystem.total_bytes) / 100
   return [
     summary,
-    m.cpu_busy_bp === undefined ? '' : 'CPU ' + (m.cpu_busy_bp / 100).toFixed(1) + '%',
+    m.cpu_busy_bp === undefined
+      ? ''
+      : 'CPU ' + (m.cpu_busy_bp / 100).toFixed(2).replace(/0$/, '') + '%',
     '内存 ' + memory + '%',
     '磁盘 ' + disk + '%',
   ]

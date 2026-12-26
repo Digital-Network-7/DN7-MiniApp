@@ -24,7 +24,7 @@ jobs:
       - run: npm test
       - name: Build the reviewed Server revision
         env:
-          SERVER_COMMIT: '116a664ed8209deabbf1b7285df86e567a6d6964cff42a400a736e32fa555c56'
+          SERVER_COMMIT: 'dd432a8cbc7c3cf9e43c3e8f96cc726b089b06bd13cf58cdf62e5a4aaf8e703f'
         run: |
           git init --quiet --object-format=sha256 "$RUNNER_TEMP/server"
           cd "$RUNNER_TEMP/server"
