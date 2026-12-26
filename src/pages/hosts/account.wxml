@@ -74,7 +74,7 @@
     <form wx:elif="{{account.stage === 'review'}}" data-token="{{account.token}}" data-action="confirm" bindsubmit="accountSubmit">
       <text class="identity-title">新的登录地址</text>
       <text class="identity-address">{{account.target}}</text>
-      <text class="identity-note">确认后今年无法再改。当前名称将保护 30 天。地址释放后可能归他人，请先迁移告警与外部绑定。</text>
+      <text class="identity-note">按北京时间计算，确认后 {{account.year}} 年内无法再次改名。当前名称将保护 30 天。地址释放后可能归他人，请先迁移告警与外部绑定。</text>
       <checkbox-group wx:if="{{account.release}}" name="release" class="identity-warning">
         <label><checkbox value="{{account.release}}" />我确认立即释放 {{account.release}}，无法再换回。</label>
       </checkbox-group>

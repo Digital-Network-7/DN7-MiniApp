@@ -34,6 +34,7 @@ export interface AccountView {
   prior: string
   until: string
   reset: string
+  year: number
   remaining: number
   canRestore: boolean
   target: string
@@ -60,6 +61,8 @@ function feedback(e: unknown) {
       return '当前密码不正确，请重新输入。'
     case 'unapproved':
       return '当前环境未开放验证注册。'
+    case 'name-year':
+      return '北京时间已跨年，本次未改名。请刷新并重新核对年度次数。'
     case 'conflict':
       return '名称或绑定状态已变化，请刷新核对。已有账号请直接登录。'
     case 'overloaded':
@@ -124,6 +127,7 @@ export class AccountPanel {
       prior: record?.prior ? address(record.prior.name) : '',
       until: record?.prior ? beijing(record.prior.until) : '',
       reset: record ? beijing(record.reset) : '',
+      year: record?.year ?? 0,
       remaining: record?.remaining ?? 0,
       canRestore: record?.prior?.restore ?? false,
       target: this.change ? address(this.change.name) : '',

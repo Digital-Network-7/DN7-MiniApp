@@ -344,6 +344,7 @@ export class Server {
           'If-Match': '"' + prior.revision + '"',
         })
         this.current(scope.stamp)
+        if (raw.status === 412 && errorCode(raw) === 'name_year_changed') throw new Fault('name-year')
         if ([409, 412].includes(raw.status)) throw new Fault('conflict')
         if (raw.status === 429) throw new Fault('overloaded')
         if (raw.status === 403 && errorCode(raw) === 'current_password_invalid')

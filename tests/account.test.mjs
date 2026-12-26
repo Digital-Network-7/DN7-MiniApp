@@ -165,3 +165,36 @@ test('malformed or non-private unbound results never offer automatic registratio
     page.onHide()
   }
 })
+
+test('an expired calendar review cannot spend a new year without confirmation', async () => {
+  const writes = []
+  const { page } = signedIn((request) => {
+    writes.push(JSON.parse(request.data))
+    return reply({ error: { code: 'name_year_changed' } }, 412, headers)
+  })
+  await open(page)
+  for (const action of ['rename', 'restore']) {
+    if (action === 'restore') await act(page, 'read')
+    await act(page, action, action === 'rename' ? { name: 'february' } : undefined)
+    const review = page.data.accountPanel
+    assert.equal(review.stage, 'review')
+    const count = writes.length
+    await act(
+      page,
+      'confirm',
+      { password: 'one time fixture secret', release: ['december@dn7.cn'] },
+      review.token,
+    )
+    await act(
+      page,
+      'confirm',
+      { password: 'one time fixture secret', release: ['december@dn7.cn'] },
+      review.token,
+    )
+    assert.equal(writes.length, count + 1)
+    assert.equal(writes[count].expected_year, 2027)
+    assert.equal(review.year, 2027)
+    assert.equal(page.data.accountPanel.stage, 'stale')
+    assert.match(page.data.accountPanel.feedback, /年度/)
+  }
+})

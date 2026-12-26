@@ -86,6 +86,7 @@ export function updateBody(previous: Profile, change: Change, current_password: 
     check(previous.prior?.name === name && previous.prior.restore)
     return JSON.stringify({
       current_password: password(current_password),
+      expected_year: previous.year,
       change: { action: 'restore', name },
     })
   }
@@ -97,13 +98,15 @@ export function updateBody(previous: Profile, change: Change, current_password: 
   )
   return JSON.stringify({
     current_password: password(current_password),
+    expected_year: previous.year,
     change: { action: 'rename', name, release: change.release },
   })
 }
 export function confirmUpdate(previous: Profile, change: Change, value: unknown) {
   const next = profileValue(value)
   check(
-    next.revision === previous.revision + 1 &&
+    next.year === previous.year &&
+      next.revision === previous.revision + 1 &&
       next.name === change.name &&
       next.remaining === 0 &&
       next.prior?.name === previous.name &&

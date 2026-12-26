@@ -13,6 +13,7 @@ export type Problem =
   | 'overloaded'
   | 'closed'
   | 'clock'
+  | 'name-year'
 
 export class Fault extends Error {
   constructor(readonly problem: Problem = 'invalid') {
