@@ -65,3 +65,22 @@ test('combining marks, control strings, and output volume cannot grow the viewpo
   assert.equal(write(view, '\x07' + 'A'.repeat(32768)).text, 'AA')
   assert.equal(write(view, '中').text, '中')
 })
+
+test('erase to the right keeps the full last cell while wrapping is pending', () => {
+  for (const cols of [8, 42]) {
+    for (const text of ['x'.repeat(cols), 'x'.repeat(cols - 2) + '中']) {
+      for (const code of ['K', '0K', 'J', '0J', '1K', '1J', '2K', '2J']) {
+        const view = new Screen({ cols, rows: 3 })
+        write(view, '\x1b[3;1Htail\x1b[H')
+        for (const byte of Buffer.from(text + '\x1b[' + code)) view.write(Uint8Array.of(byte))
+        const preserved = /^[12]/.test(code) ? '' : text
+        const below = code.endsWith('J') && code !== '1J' ? '' : 'tail'
+        assert.deepEqual(view.snapshot().lines, [preserved, '', below])
+        assert.deepEqual(write(view, 'Y').lines, [preserved, 'Y', below])
+      }
+    }
+    const view = new Screen({ cols, rows: 3 })
+    const line = 'y'.repeat(cols)
+    assert.equal(write(view, line + '\x1b[' + cols + 'G\x1b[K').lines[0], line.slice(0, -1))
+  }
+})

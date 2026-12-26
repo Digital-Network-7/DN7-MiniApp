@@ -620,7 +620,10 @@ export class Workspace {
         if (current()) this.update({ snippets })
       },
       fill: (value) => {
-        if (!current() || this.panel?.visible || this.typed || this.ctrl || this.invalidDraft) return
+        if (!current() || this.panel?.visible || this.typed || this.ctrl) return
+        // Only the reviewed replacement clears a rejected paste. Opening or
+        // dismissing the picker alone must never enable an empty submission.
+        this.invalidDraft = false
         this.typed = value
         this.update({ draft: value, feedback: '已填入，尚未发送。点发送会同时发送回车。' })
       },
@@ -639,7 +642,7 @@ export class Workspace {
   }
   openSnippets() {
     if (this.active?.state().kind !== 'active') return
-    if (this.typed || this.ctrl || this.invalidDraft) {
+    if (this.typed || this.ctrl) {
       this.update({ feedback: '请先清空输入框并取消 Ctrl，再打开快捷指令。' })
       return
     }

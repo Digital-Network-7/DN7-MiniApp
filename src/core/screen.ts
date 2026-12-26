@@ -254,7 +254,9 @@ export class Screen {
       case 'K': {
         const mode = fields[0] ?? 0
         if (mode > 2) return
-        this.erase(mode === 0 ? x(g.x) : 0, mode === 1 ? x(g.x) + 1 : this.columns)
+        // A full line leaves x one past the right edge until the next print.
+        // Erase-to-end then has an empty range on this row, including wide cells.
+        this.erase(mode === 0 ? g.x : 0, mode === 1 ? x(g.x) + 1 : this.columns)
         if (code === 'J') {
           if (mode !== 0) for (let i = 0; i < g.y; i++) g.cells[i] = this.row()
           if (mode !== 1) for (let i = g.y + 1; i < this.rows; i++) g.cells[i] = this.row()
