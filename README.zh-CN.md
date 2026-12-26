@@ -130,7 +130,7 @@ npm run test:enrollment -- ../DN7-Server/target/debug/dn7-server
 
 ## 本机待命验证
 
-[待命验证脚本](scripts/test-standby.py)复用本机的 [Agent 联调工具](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab)，需要 Linux 或 macOS 和 Python 3。先构建 Server 与 Relay，再在 DN7-Agent 运行 `cargo build --locked -p dn7-agent-local --bins --examples` 构建 Agent 与材料生成器。预留回环端口 18444、18446、17446、19092。已验证的组合为 Server `6f5619a`、Relay `bf4f638`、Agent `0bf0c03`。
+[待命验证脚本](scripts/test-standby.py)复用本机的 [Agent 联调工具](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab)，需要 Linux 或 macOS 和 Python 3。先构建 Server 与 Relay，再在 DN7-Agent 运行 `cargo build --locked -p dn7-agent-local --bins --examples` 构建 Agent 与材料生成器。预留回环端口 18444、18446、17446、19092。已验证的组合为 Server `8c18a3f`、Relay `3fea416`、Agent `ec88ac6`。
 
 ```sh
 npm run test:standby -- ../DN7-Agent/tools/local/lab \
@@ -156,7 +156,7 @@ npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/targ
 
 ## 本机 SFTP 验证
 
-[文件联调脚本](scripts/test-files.mjs)复用前述终端环境，另需安装 OpenSSH 的 `sftp-server`，并预留回环端口 17445、18445、19091。已验证的组合为 Server `6f5619a`、Relay `bf4f638`，Relay 联调工具与二进制取自同一次提交。
+[文件联调脚本](scripts/test-files.mjs)复用前述终端环境，另需安装 OpenSSH 的 `sftp-server`，并预留回环端口 17445、18445、19091。已验证的组合为 Server `8c18a3f`、Relay `3fea416`，Relay 联调工具与二进制取自同一次提交。
 
 ```sh
 npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
@@ -166,7 +166,7 @@ npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/
 
 ## 本机 SSH 主机密钥验证
 
-沿用 SFTP 回环环境，使用 Server `6f5619a` 与 Relay `bf4f638`。[Node 测试脚本](scripts/test-host-keys.mjs)通过 `--host-keys --files --metered` 启动本机测试环境。测试脚本从一次性测试目录独立获取预期指纹，页面仅从 Server 获取候选记录。
+沿用 SFTP 回环环境，使用 Server `8c18a3f` 与 Relay `3fea416`。[Node 测试脚本](scripts/test-host-keys.mjs)通过 `--host-keys --files --metered` 启动本机测试环境。测试脚本从一次性测试目录独立获取预期指纹，页面仅从 Server 获取候选记录。
 
 ```sh
 npm run test:host-keys -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug

@@ -130,7 +130,7 @@ npm run test:enrollment -- ../DN7-Server/target/debug/dn7-server
 
 ## Local standby check
 
-The [standby test](scripts/test-standby.py) uses the local [Agent fixture](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab) on Linux or macOS with Python 3. Build the Server and Relay binaries plus the Agent tool and its provisioning example with `cargo build --locked -p dn7-agent-local --bins --examples` in DN7-Agent. Leave loopback ports 18444, 18446, 17446 and 19092 free. The verified combination uses Server `6f5619a`, Relay `bf4f638` and Agent `0bf0c03`.
+The [standby test](scripts/test-standby.py) uses the local [Agent fixture](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab) on Linux or macOS with Python 3. Build the Server and Relay binaries plus the Agent tool and its provisioning example with `cargo build --locked -p dn7-agent-local --bins --examples` in DN7-Agent. Leave loopback ports 18444, 18446, 17446 and 19092 free. The verified combination uses Server `8c18a3f`, Relay `3fea416` and Agent `ec88ac6`.
 
 ```sh
 npm run test:standby -- ../DN7-Agent/tools/local/lab \
@@ -156,7 +156,7 @@ Four real sessions cover a 42 × 22 PTY, a saved snippet with zero bytes sent be
 
 ## Local SFTP check
 
-Run the [file test](scripts/test-files.mjs) with the terminal laboratory above and an installed OpenSSH `sftp-server`. Leave additional loopback ports 17445, 18445 and 19091 free. The verified combination uses Server `6f5619a` and Relay `bf4f638`, built with the Relay lab binaries from the same revision.
+Run the [file test](scripts/test-files.mjs) with the terminal laboratory above and an installed OpenSSH `sftp-server`. Leave additional loopback ports 17445, 18445 and 19091 free. The verified combination uses Server `8c18a3f` and Relay `3fea416`, built with the Relay lab binaries from the same revision.
 
 ```sh
 npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
@@ -166,7 +166,7 @@ The [Node-only adapter](scripts/file-fixture.mjs) checks the dedicated TLS trust
 
 ## Local SSH host key check
 
-Use the same loopback setup as the SFTP check with Server `6f5619a` and Relay `bf4f638`. The [Node driver](scripts/test-host-keys.mjs) starts the laboratory with `--host-keys --files --metered`. It gets the independent expected fingerprint from the disposable fixture. The page receives its proposal only from Server.
+Use the same loopback setup as the SFTP check with Server `8c18a3f` and Relay `3fea416`. The [Node driver](scripts/test-host-keys.mjs) starts the laboratory with `--host-keys --files --metered`. It gets the independent expected fingerprint from the disposable fixture. The page receives its proposal only from Server.
 
 ```sh
 npm run test:host-keys -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
