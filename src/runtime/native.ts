@@ -73,7 +73,9 @@ function response(value: Reply, path: string, method: Request['method']): Respon
   const keys = path.startsWith('/api/v1/host-keys/')
   const network = path === '/api/v1/networks' || path.startsWith('/api/v1/networks/')
   const monitoring = path.startsWith('/api/v1/agent/monitoring/')
+  const linking = path.startsWith('/api/v1/auth/mini/link/')
   const sensitive =
+    linking ||
     monitoring ||
     network ||
     path.startsWith('/api/v1/auth/signup/') ||
@@ -85,6 +87,14 @@ function response(value: Reply, path: string, method: Request['method']): Respon
   check(Number.isInteger(status) && status >= 100 && status < 600)
   const missing =
     (keys && status === 404) || (sensitive && [400, 403, 404, 409, 412, 429].includes(status))
+  if (linking && status === 204) {
+    check(
+      path === '/api/v1/auth/mini/link/cancel' &&
+        value.data instanceof ArrayBuffer &&
+        value.data.byteLength === 0,
+    )
+    return { status, body: '', cacheControl: header(value.header, 'cache-control') }
+  }
   if (status === 204 || (status >= 400 && !missing)) return { status, body: '' }
   check((status >= 200 && status < 300) || missing)
   check(
@@ -342,7 +352,8 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
       }
       const clear = clock.after(12000, abort)
       // A final revocation survives page cleanup for at most the same deadline.
-      if (request.method !== 'DELETE') tasks.add(abort)
+      const forgetLink = request.method === 'POST' && request.path === '/api/v1/auth/mini/link/cancel'
+      if (request.method !== 'DELETE' && !forgetLink) tasks.add(abort)
       try {
         task = host.request({
           url: origin + request.path,

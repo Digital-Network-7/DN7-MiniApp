@@ -303,8 +303,10 @@ export class Workspace {
     const authorized = this.owner && this.planVisible && this.canManageName
     if (!authorized && !(!this.owner && this.canEnroll && this.prove)) return
     this.closePlan()
-    const api = authorized ? this.server.names() : new Enrollment(this.services.http, this.prove!)
-    const panel: AccountPanel = new AccountPanel(api, {
+    const api = authorized
+      ? this.server.names()
+      : new Enrollment(this.services.http, this.prove!, this.clock)
+    const panel: AccountPanel = new AccountPanel(api, this.clock, {
       nonce: () => String(++this.selectionNonce),
       draw: (accountPanel) => {
         if (this.account === panel) this.update({ accountPanel })

@@ -3,6 +3,7 @@ import { length } from './binary'
 import { check, Fault } from './fault'
 import { integer, parse, shape, text, uuid } from './json'
 import type { Http, Response } from './server'
+import type { Clock } from './terminal'
 
 const suffix = '@dn7.cn'
 const reserved = new Set([
@@ -131,7 +132,18 @@ export interface NameControl {
 // The platform code comes from an explicitly supplied, trusted integration.
 // Never solicit a platform identifier, a bearer token or a code from the view.
 export type Assertion = () => Promise<string>
+interface Link {
+  proof: string
+  account: string
+  observed: number
+  expires: number
+  started: number
+  deadline: number
+  approved: boolean
+}
+
 export class Enrollment {
+  private link: Link | undefined
   private closed = false
   private challenge = ''
   private grant = ''
@@ -139,8 +151,12 @@ export class Enrollment {
   constructor(
     private readonly http: Http,
     private readonly prove: Assertion,
+    private readonly clock: Clock,
   ) {}
   close() {
+    // A pending proof can only cancel its own request. Erase it locally
+    // even if the bounded cancellation cannot reach Server.
+    void this.cancelLink().catch(() => {})
     this.closed = true
     this.challenge = ''
     this.grant = ''
@@ -153,7 +169,7 @@ export class Enrollment {
     this.active()
     const code = text(await this.prove(), 256)
     this.active()
-    check(/^[!-~]+$/.test(code))
+    check(/^[!-~]+$/.test(code) && !code.startsWith('ml1.'))
     return code
   }
   private async call(route: string, expect: number, body?: object, unbound = false) {
@@ -180,6 +196,10 @@ export class Enrollment {
       result.status === expect && result.cacheControl === 'no-store',
       body ? 'uncertain' : 'unavailable',
     )
+    if (expect === 204) {
+      check(result.body === '', 'uncertain')
+      return null
+    }
     const value = parse(result.body, 4096)
     // Only the explicit no-store 404 above is an unbound assertion.
     check(value !== null && typeof value === 'object' && !Array.isArray(value))
@@ -196,9 +216,74 @@ export class Enrollment {
     const session = sessionInfo(result)
     const current = sessionInfo(await this.call('me', 200))
     check(session.account.id === current.account.id && session.csrf === current.csrf, 'wrong-session')
+    if (this.link) {
+      check(this.link.approved && session.account.email === this.link.account, 'wrong-session')
+      this.link = undefined
+    }
     return session
   }
+  private remaining(link: Link) {
+    this.active()
+    const now = this.clock.now()
+    check(this.link === link && now >= link.started && now < link.deadline, 'expired')
+    return link.deadline - now
+  }
+  async previewLink(input: string) {
+    check(!this.link && /^[a-zA-Z2-7]{8}$/.test(input))
+    this.challenge = ''
+    this.grant = ''
+    this.account = ''
+    await this.enabled()
+    const platform_code = await this.once()
+    const started = this.clock.now()
+    const result = shape(
+      await this.call('mini/link/preview', 200, { link_code: input.toUpperCase(), platform_code }),
+      ['account', 'proof', 'observed_at', 'expires_at'],
+    )
+    const account = text(result.account, 39, 10)
+    check(account.endsWith(suffix) && address(account.slice(0, -suffix.length)) === account)
+    const proof = text(result.proof, 47, 47)
+    check(/^ml1\.[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(proof))
+    const observed = integer(result.observed_at, 1, 253402300799)
+    const expires = integer(result.expires_at, observed + 1, observed + 120)
+    // Count from submission and drop a second for the server's timestamp
+    // granularity. This bound can only shorten on subsequent replies.
+    const deadline = started + (expires - observed - 1) * 1000
+    this.link = { proof, account, observed, expires, started, deadline, approved: false }
+    return { account, left: this.remaining(this.link) }
+  }
+  async approveLink(account: string) {
+    const link = this.link
+    check(link && !link.approved && account === link.account)
+    this.remaining(link)
+    const platform_code = await this.once()
+    this.remaining(link)
+    const sent = this.clock.now()
+    // A lost acknowledgement must not cause a submission to be repeated.
+    link.approved = true
+    const result = shape(
+      await this.call('mini/link/approve', 200, {
+        proof: link.proof,
+        account: link.account,
+        platform_code,
+        confirm: true,
+      }),
+      ['approval_code', 'observed_at', 'expires_at'],
+    )
+    const observed = integer(result.observed_at, link.observed, link.expires - 1)
+    check(result.expires_at === link.expires)
+    link.deadline = Math.min(link.deadline, sent + (link.expires - observed - 1) * 1000)
+    const approval = text(result.approval_code, 8, 8)
+    check(/^[A-Z2-7]{8}$/.test(approval))
+    return { approval, left: this.remaining(link) }
+  }
+  async cancelLink() {
+    const link = this.link
+    this.link = undefined
+    if (link) await this.call('mini/link/cancel', 204, { proof: link.proof })
+  }
   async start(value: string) {
+    check(!this.link)
     const auxiliary_email = text(value, 254).trim()
     check(
       /^[\x21-\x3f\x41-\x7e]+@[\da-z-]+(?:\.[\da-z-]+)+$/i.test(auxiliary_email) &&

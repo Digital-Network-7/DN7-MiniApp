@@ -8,14 +8,39 @@
     <text wx:if="{{account.feedback}}" class="identity-feedback">{{account.feedback}}</text>
     <view wx:if="{{account.busy}}" class="identity-note">正在核对账户…</view>
     <block wx:elif="{{account.stage === 'welcome' || account.stage === 'created'}}">
-      <text class="identity-note">{{account.stage === 'created' ? '账户已创建。重新验证身份后登录，WebApp 可使用上面的账号和登录密码。' : '验证后使用已绑定的账户。未绑定时可选择创建新账户。'}}</text>
+      <text class="identity-note">{{account.stage === 'created' ? '账户已创建。重新验证身份后登录，WebApp 可使用上面的账号和登录密码。' : '验证后使用已绑定的账户。未绑定时可创建账号或绑定已有账号。'}}</text>
       <button class="identity-primary-action" data-token="{{account.token}}" data-action="signin" bindtap="accountAction">验证身份并登录</button>
+      <button wx:if="{{account.stage === 'welcome'}}" class="identity-action" data-token="{{account.token}}" data-action="link" bindtap="accountAction">绑定已有账号</button>
+    </block>
+    <form wx:elif="{{account.stage === 'linkCode'}}" data-token="{{account.token}}" data-action="previewLink" bindsubmit="accountSubmit">
+      <text class="identity-title">绑定已有账号</text>
+      <text class="identity-note">在自己的 WebApp 内打开账户，选择“小程序绑定”。生成的绑定码最多 2 分钟有效，请勿输入他人提供的代码。</text>
+      <input class="identity-input" name="code" aria-label="网页绑定码" placeholder="网页上的 8 位绑定码" maxlength="8" />
+      <button class="identity-primary-action" form-type="submit">核对登录地址</button>
+      <button class="identity-action" data-token="{{account.token}}" data-action="cancelLink" bindtap="accountAction">取消</button>
+    </form>
+    <form wx:elif="{{account.stage === 'linkReview'}}" data-token="{{account.token}}" data-action="approveLink" bindsubmit="accountSubmit">
+      <text class="identity-title">请核对上方完整地址</text>
+      <text class="identity-note">绑定后，此小程序身份可登录该账号并访问资产。完成绑定时，现有登录和相关任务将结束。</text>
+      <checkbox-group name="review" class="identity-warning">
+        <label><checkbox value="{{account.account}}" />我确认 {{account.account}} 是我自己的账号</label>
+      </checkbox-group>
+      <button class="identity-primary-action" form-type="submit">同意并获取确认码</button>
+      <button class="identity-action" data-token="{{account.token}}" data-action="cancelLink" bindtap="accountAction">取消绑定</button>
+    </form>
+    <block wx:elif="{{account.stage === 'linkApproved'}}">
+      <text class="identity-title">回到原网页完成绑定</text>
+      <text class="identity-link-code" aria-label="小程序确认码 {{account.approval}}">{{account.approval}}</text>
+      <text class="identity-note">仅在自己发起绑定的网页输入此确认码。请保持此页打开，切到后台会清除代码并尝试取消申请。网页确认成功后再登录。</text>
+      <button class="identity-primary-action" data-token="{{account.token}}" data-action="linkedLogin" bindtap="accountAction">已在网页完成，验证并登录</button>
+      <button class="identity-action" data-token="{{account.token}}" data-action="cancelLink" bindtap="accountAction">取消申请</button>
     </block>
     <form wx:elif="{{account.stage === 'enroll'}}" data-token="{{account.token}}" data-action="send" bindsubmit="accountSubmit">
       <text class="identity-title">绑定辅助邮箱</text>
-      <text class="identity-note">新账号由系统分配 wx 加 8 位随机字符。请用外部邮箱接收验证码。已有 DN7 账户请返回，避免创建重复账号。</text>
+      <text class="identity-note">新账号由系统分配 wx 加 8 位随机字符。请用外部邮箱接收验证码。已有 DN7 账户可直接选择绑定。</text>
       <input name="email" aria-label="辅助邮箱" placeholder="辅助邮箱" maxlength="254" class="identity-input" />
       <button form-type="submit" class="identity-primary-action">创建新账号并发送验证码</button>
+      <button class="identity-action" data-token="{{account.token}}" data-action="link" bindtap="accountAction">绑定已有账号</button>
     </form>
     <block wx:elif="{{account.stage === 'code' || account.stage === 'password'}}">
       <form wx:if="{{account.stage === 'code'}}" data-token="{{account.token}}" data-action="verify" bindsubmit="accountSubmit">

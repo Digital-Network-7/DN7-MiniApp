@@ -14,6 +14,8 @@ DN7 Mini App 是第七网络的手机端小程序，与已登录的 Server 账�
 
 [个人页](src/pages/hosts/account.wxml)可修改用户名，查看年度次数和 30 天保护期，或换回一次。提前释放需确认确切地址。[离线注册流程](src/core/account.ts)依赖可信身份适配器，验证辅助邮箱后单独设置密码。验证码、登录密码及授权凭证不写入页面数据。默认构建未连接平台登录，联调仅使用 Node、临时 Server 和内存适配器。
 
+老用户可在注册前选择**绑定已有账号**。输入自己在 WebApp 生成的绑定码，核对完整地址后确认。批准页面仅显示供网页回填的 8 位确认码。请保持页面打开，离开时清除确认码并尝试取消申请。两端共用最长两分钟的期限。网页确认后，再使用全新的平台凭证登录原账号。离线联调覆盖主动取消、旧会话失效和 UID 保持不变。
+
 ## 私有网络
 
 本机联调的[私有网络页面](src/pages/hosts/networks.wxml)与 WebApp 共用 [Server 私网接口](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/networks.zh-CN.md)。创建时固定分区，支持查看到期冻结清单、调整保留顺序、核对目标后删除配置。超过五分钟、跨越会员提醒或到期时点、写入结果不确定时，需要重新获取清单。页面拒绝旧操作，不会自动重复提交。
@@ -127,7 +129,7 @@ npm run test:enrollment -- ../DN7-Server/target/debug/dn7-server
 
 ## 本机待命验证
 
-[待命验证脚本](scripts/test-standby.py)复用本机的 [Agent 联调工具](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab)，需要 Linux 或 macOS 和 Python 3。先构建 Server 与 Relay，再在 DN7-Agent 运行 `cargo build --locked -p dn7-agent-local --bins --examples` 构建 Agent 与材料生成器。预留回环端口 18444、18446、17446、19092。已验证的组合为 Server `50147e1`、Relay `bf4f638`、Agent `0bf0c03`。
+[待命验证脚本](scripts/test-standby.py)复用本机的 [Agent 联调工具](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab)，需要 Linux 或 macOS 和 Python 3。先构建 Server 与 Relay，再在 DN7-Agent 运行 `cargo build --locked -p dn7-agent-local --bins --examples` 构建 Agent 与材料生成器。预留回环端口 18444、18446、17446、19092。已验证的组合为 Server `761647c`、Relay `bf4f638`、Agent `0bf0c03`。
 
 ```sh
 npm run test:standby -- ../DN7-Agent/tools/local/lab \
@@ -153,7 +155,7 @@ npm run test:terminal -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/targ
 
 ## 本机 SFTP 验证
 
-[文件联调脚本](scripts/test-files.mjs)复用前述终端环境，另需安装 OpenSSH 的 `sftp-server`，并预留回环端口 17445、18445、19091。已验证的组合为 Server `50147e1`、Relay `bf4f638`，Relay 联调工具与二进制取自同一次提交。
+[文件联调脚本](scripts/test-files.mjs)复用前述终端环境，另需安装 OpenSSH 的 `sftp-server`，并预留回环端口 17445、18445、19091。已验证的组合为 Server `761647c`、Relay `bf4f638`，Relay 联调工具与二进制取自同一次提交。
 
 ```sh
 npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
@@ -163,7 +165,7 @@ npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/
 
 ## 本机 SSH 主机密钥验证
 
-沿用 SFTP 回环环境，使用 Server `50147e1` 与 Relay `bf4f638`。[Node 测试脚本](scripts/test-host-keys.mjs)通过 `--host-keys --files --metered` 启动本机测试环境。测试脚本从一次性测试目录独立获取预期指纹，页面仅从 Server 获取候选记录。
+沿用 SFTP 回环环境，使用 Server `761647c` 与 Relay `bf4f638`。[Node 测试脚本](scripts/test-host-keys.mjs)通过 `--host-keys --files --metered` 启动本机测试环境。测试脚本从一次性测试目录独立获取预期指纹，页面仅从 Server 获取候选记录。
 
 ```sh
 npm run test:host-keys -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug

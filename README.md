@@ -14,6 +14,8 @@ DN7 Mini App is the phone client for DN7. It shares saved hosts, identity refere
 
 [Account settings](src/pages/hosts/account.wxml) support annual name changes and a single return during the 30-day hold. An early release requires the exact address shown. The [offline enrollment flow](src/core/account.ts) requires a trusted assertion provider, a verified external email and a separate password. Credentials are kept out of page data. The default build has no platform login provider. The Node-only test uses an isolated Server and an in-memory adapter.
 
+For an existing account, select **Link existing account** before registration. Type the link code from your own WebApp, verify the full address and approve it. Only the second eight-character code appears in the approval view. Keep that page open until you confirm in the original browser. Leaving the page clears the code and requests cancellation. Approval does not sign you in. After browser confirmation, use a fresh platform assertion to sign in to the same account. Both steps share a maximum of two minutes. The offline fixture covers cancellation, old-session revocation and a stable UID.
+
 ## Private networks
 
 [Private networks](src/pages/hosts/networks.wxml) in the local fixture use the [Server network API](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/networks.md) shared with WebApp. Choose a permanent region, preview freezes at subscription expiry, change retention order, or remove a configuration after confirming the exact target. Reopen the panel after five minutes, a membership boundary or a lost write confirmation. It discards stale actions and never replays a write automatically.
@@ -127,7 +129,7 @@ npm run test:enrollment -- ../DN7-Server/target/debug/dn7-server
 
 ## Local standby check
 
-The [standby test](scripts/test-standby.py) uses the local [Agent fixture](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab) on Linux or macOS with Python 3. Build the Server and Relay binaries plus the Agent tool and its provisioning example with `cargo build --locked -p dn7-agent-local --bins --examples` in DN7-Agent. Leave loopback ports 18444, 18446, 17446 and 19092 free. The verified combination uses Server `50147e1`, Relay `bf4f638` and Agent `0bf0c03`.
+The [standby test](scripts/test-standby.py) uses the local [Agent fixture](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab) on Linux or macOS with Python 3. Build the Server and Relay binaries plus the Agent tool and its provisioning example with `cargo build --locked -p dn7-agent-local --bins --examples` in DN7-Agent. Leave loopback ports 18444, 18446, 17446 and 19092 free. The verified combination uses Server `761647c`, Relay `bf4f638` and Agent `0bf0c03`.
 
 ```sh
 npm run test:standby -- ../DN7-Agent/tools/local/lab \
@@ -153,7 +155,7 @@ Four real sessions cover a 42 × 22 PTY, a saved snippet with zero bytes sent be
 
 ## Local SFTP check
 
-Run the [file test](scripts/test-files.mjs) with the terminal laboratory above and an installed OpenSSH `sftp-server`. Leave additional loopback ports 17445, 18445 and 19091 free. The verified combination uses Server `50147e1` and Relay `bf4f638`, built with the Relay lab binaries from the same revision.
+Run the [file test](scripts/test-files.mjs) with the terminal laboratory above and an installed OpenSSH `sftp-server`. Leave additional loopback ports 17445, 18445 and 19091 free. The verified combination uses Server `761647c` and Relay `bf4f638`, built with the Relay lab binaries from the same revision.
 
 ```sh
 npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
@@ -163,7 +165,7 @@ The [Node-only adapter](scripts/file-fixture.mjs) checks the dedicated TLS trust
 
 ## Local SSH host key check
 
-Use the same loopback setup as the SFTP check with Server `50147e1` and Relay `bf4f638`. The [Node driver](scripts/test-host-keys.mjs) starts the laboratory with `--host-keys --files --metered`. It gets the independent expected fingerprint from the disposable fixture. The page receives its proposal only from Server.
+Use the same loopback setup as the SFTP check with Server `761647c` and Relay `bf4f638`. The [Node driver](scripts/test-host-keys.mjs) starts the laboratory with `--host-keys --files --metered`. It gets the independent expected fingerprint from the disposable fixture. The page receives its proposal only from Server.
 
 ```sh
 npm run test:host-keys -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug

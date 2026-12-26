@@ -1,4 +1,5 @@
 // No SMTP, platform app, real identity or external endpoint is used here.
+import { verifyLink } from './test-link.mjs'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
@@ -14,6 +15,10 @@ const socket = join(root, 'test.sock')
 const mail = randomUUID() + '@example.invalid',
   password = randomUUID(),
   subject = randomUUID()
+const linked = randomUUID()
+const second = randomUUID() + '@example.invalid'
+const links = new Set()
+const deliveries = new Map()
 const proofs = new Set()
 let code = ''
 const adapter = createServer({ allowHalfOpen: true }, (client) => {
@@ -30,7 +35,16 @@ const adapter = createServer({ allowHalfOpen: true }, (client) => {
       const req = JSON.parse(data)
       if (req.operation === 'verify_mini' && proofs.delete(req.platform_code))
         client.end(JSON.stringify({ subject }))
-      else if (req.operation === 'send_code' && req.to === mail && /^\d{6}$/.test(req.code)) {
+      else if (req.operation === 'verify_mini' && links.delete(req.platform_code))
+        client.end(JSON.stringify({ subject: linked }))
+      else if (
+        (req.operation === 'send_code' || req.operation === 'send_link_code') &&
+        req.to === second &&
+        /^\d{6}$/.test(req.code)
+      ) {
+        deliveries.set(req.operation, req.code)
+        client.end('OK')
+      } else if (req.operation === 'send_code' && req.to === mail && /^\d{6}$/.test(req.code)) {
         code = req.code
         client.end('OK')
       } else client.end('{}')
@@ -65,6 +79,24 @@ try {
   const match = /^DN7 Server listening on (127\.0\.0\.1:[0-9]+)$/.exec(line)
   verify(match, 'private Server startup')
   const base = 'http://' + match[1]
+  await verifyLink(
+    base,
+    second,
+    (op) => {
+      const value = deliveries.get(op)
+      deliveries.delete(op)
+      verify(value, 'dedicated verification message')
+      return value
+    },
+    async () => {
+      const token = randomUUID()
+      links.add(token)
+      return token
+    },
+  )
+  console.log(
+    'Passed explicit MiniApp approval, cancellation, atomic binding and fresh sign-in to the original UID.',
+  )
   let cookie = ''
   const secretView = []
   const page = createPage(

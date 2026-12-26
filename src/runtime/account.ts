@@ -9,15 +9,28 @@ import {
 } from '../core/account'
 import { check, problem } from '../core/fault'
 import { text } from '../core/json'
+import type { Clock } from '../core/terminal'
 
 type Stage =
-  'welcome' | 'loading' | 'enroll' | 'code' | 'password' | 'created' | 'profile' | 'review' | 'stale'
+  | 'welcome'
+  | 'loading'
+  | 'enroll'
+  | 'code'
+  | 'password'
+  | 'created'
+  | 'linkCode'
+  | 'linkReview'
+  | 'linkApproved'
+  | 'profile'
+  | 'review'
+  | 'stale'
 export interface AccountView {
   token: string
   stage: Stage
   busy: boolean
   feedback: string
   account: string
+  approval: string
   prior: string
   until: string
   reset: string
@@ -39,6 +52,8 @@ function beijing(at: number) {
 }
 function feedback(e: unknown) {
   switch (problem(e)) {
+    case 'expired':
+      return '绑定已过期，请在网页重新发起。'
     case 'uncertain':
       return '结果待确认，请重新核对账户。不会自动重复提交。'
     case 'denied':
@@ -55,8 +70,8 @@ function feedback(e: unknown) {
       return '服务暂时不可用，请稍后再试。'
   }
 }
-// Secrets are accepted only from a single native form event. The rendered
-// state never receives the original input, platform proof, grant or CSRF.
+// Never render a submitted secret, platform assertion, proof, grant or CSRF.
+// Only the code meant to be read back to the browser is briefly visible.
 export class AccountPanel {
   private token = ''
   private stage: Stage = 'loading'
@@ -65,16 +80,35 @@ export class AccountPanel {
   private profile: Profile | undefined
   private change: Change | undefined
   private account = ''
+  private approval = ''
+  private timer: (() => void) | undefined
   constructor(
     private readonly api: NameControl | Enrollment,
+    private readonly clock: Clock,
     private readonly hooks: Callbacks,
   ) {}
   close() {
     this.closed = true
+    this.forget()
     if (this.api instanceof Enrollment) this.api.close()
     this.change = undefined
     this.profile = undefined
     this.account = ''
+  }
+  private forget() {
+    this.timer?.()
+    this.timer = undefined
+    this.approval = ''
+    this.account = ''
+    this.stage = 'welcome'
+  }
+  private expireIn(ms: number) {
+    this.timer?.()
+    this.timer = this.clock.after(ms, () => {
+      this.forget()
+      if (this.api instanceof Enrollment) void this.api.cancelLink().catch(() => {})
+      this.draw('绑定已过期，请在网页重新发起。')
+    })
   }
   private draw(note = '') {
     if (this.closed) return
@@ -85,6 +119,7 @@ export class AccountPanel {
       stage: this.stage,
       busy: this.busy,
       feedback: note,
+      approval: this.stage === 'linkApproved' && !this.busy ? this.approval : '',
       account: record ? address(record.name) : this.account,
       prior: record?.prior ? address(record.prior.name) : '',
       until: record?.prior ? beijing(record.prior.until) : '',
@@ -119,14 +154,59 @@ export class AccountPanel {
     try {
       if (this.api instanceof Enrollment) {
         switch (action) {
+          case 'link':
+            check(entry === 'welcome' || entry === 'enroll')
+            this.forget()
+            this.stage = 'linkCode'
+            break
+          case 'previewLink': {
+            check(entry === 'linkCode')
+            const view = await this.api.previewLink(text(fields.code, 8, 8))
+            if (this.closed) return
+            this.account = view.account
+            this.stage = 'linkReview'
+            this.expireIn(view.left)
+            break
+          }
+          case 'approveLink': {
+            check(entry === 'linkReview')
+            if (
+              !Array.isArray(fields.review) ||
+              fields.review.length !== 1 ||
+              fields.review[0] !== this.account
+            ) {
+              note = '请先确认这是你自己的账号。'
+              break
+            }
+            const view = await this.api.approveLink(this.account)
+            if (this.closed) return
+            this.approval = view.approval
+            this.stage = 'linkApproved'
+            this.expireIn(view.left)
+            break
+          }
+          case 'cancelLink':
+            check(entry === 'linkCode' || entry === 'linkReview' || entry === 'linkApproved')
+            this.forget()
+            await this.api.cancelLink()
+            break
+          case 'linkedLogin':
           case 'signin': {
-            check(entry === 'welcome' || entry === 'created')
+            check(
+              action === 'linkedLogin'
+                ? entry === 'linkApproved'
+                : entry === 'welcome' || entry === 'created',
+            )
             const session = await this.api.signIn()
             if (this.closed) return
             if (session) {
               this.close()
               await this.hooks.exit()
               return
+            }
+            if (action === 'linkedLogin') {
+              note = '请先在原网页完成确认，再重新登录。'
+              break
             }
             this.stage = 'enroll'
             break
@@ -219,11 +299,16 @@ export class AccountPanel {
       }
       if (this.api instanceof Enrollment) {
         if (
+          action === 'approveLink' ||
+          action === 'previewLink' ||
+          action === 'linkedLogin' ||
           problem(e) === 'uncertain' ||
           problem(e) === 'conflict' ||
           (action === 'create' && problem(e) !== 'invalid')
-        )
-          this.stage = 'welcome'
+        ) {
+          this.forget()
+          void this.api.cancelLink().catch(() => {})
+        }
       } else if (
         action === 'read' ||
         (action === 'confirm' && !['denied', 'invalid', 'overloaded'].includes(problem(e)))
