@@ -180,3 +180,15 @@ test('authority status cannot invent progress or repeat a commit at an older seq
   assert.ok(wire.atMost('9007199254740992', '9007199254740993'))
   assert.ok(!wire.atMost('9007199254740993', '9007199254740992'))
 })
+
+test('directory entries have their own raw UTF-8 byte limit inside the response', () => {
+  const entry = JSON.stringify({ name: '目录{中}"', kind: 'directory' })
+  const pad = ' '.repeat(16384 - Buffer.byteLength(entry))
+  const prefix = '{"entries":[ {"name":"other","kind":"link"}, '
+  const suffix = ' ],"transfer_id":"' + ids[12] + '"}'
+  const raw = prefix + entry.slice(0, -1) + pad + '}' + suffix
+  const whole = raw + ' '.repeat(262144 - Buffer.byteLength(raw))
+  assert.equal(wire.listing(whole).entries.length, 2)
+  assert.throws(() => wire.listing(whole + ' '))
+  assert.throws(() => wire.listing(prefix + entry.slice(0, -1) + pad + ' }' + suffix))
+})

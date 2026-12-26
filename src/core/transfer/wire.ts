@@ -1,5 +1,5 @@
 import type { Catalog } from '../assets'
-import { atMost, count, length } from '../binary'
+import { atMost, count, JSON_BYTES, length } from '../binary'
 import { check } from '../fault'
 import { integer, oneOf, parse, shape, text, timestamp, uuid } from '../json'
 
@@ -184,7 +184,7 @@ export type Entry =
   | { readonly kind: 'directory' | 'link' | 'other'; readonly name: string }
 
 export function listing(raw: string) {
-  const data = shape(parse(raw, MAX_LIST), ['transfer_id', 'entries'])
+  const data = shape(parse(raw, MAX_LIST, JSON_BYTES), ['transfer_id', 'entries'])
   check(Array.isArray(data.entries) && data.entries.length <= 1024)
   const names = new Set<string>()
   const entries: Entry[] = data.entries.map((item): Entry => {

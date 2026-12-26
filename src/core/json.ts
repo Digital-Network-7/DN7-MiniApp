@@ -6,7 +6,7 @@ export type Fields = Record<string, unknown>
 // JSON.parse alone discards duplicate names and integer token spellings.
 // Only count bytes after rejecting isolated UTF-16 surrogates. Short field
 // names and the depth bound keep this scanner independent of native parsers.
-export function parse(source: string, limit = JSON_BYTES): unknown {
+export function parse(source: string, limit = JSON_BYTES, itemBytes?: number): unknown {
   check(typeof source === 'string' && source.length <= limit && length(source) <= limit)
   let at = 0
   const skip = () => {
@@ -71,7 +71,11 @@ export function parse(source: string, limit = JSON_BYTES): unknown {
         return values
       }
       while (true) {
+        skip()
+        const start = at
         values.push(token(level + 1))
+        // Count the unmodified token, excluding separators and surrounding space.
+        if (itemBytes !== undefined) check(length(source.slice(start, at)) <= itemBytes)
         skip()
         if (source[at] === ']') {
           at++
