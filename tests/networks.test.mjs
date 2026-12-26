@@ -682,3 +682,48 @@ test('online exclusions accept the listener capacity and reject any extra item e
     page.onUnload()
   }
 })
+
+test('only a bounded no-store Relay rejection proves the request was refused', async () => {
+  const rejected = { error: { code: 'relay_unavailable' } }
+  for (const [result, known] of [
+    [net(rejected, 503), true],
+    [reply(rejected, 503), false],
+    [net({ ...rejected, more: true }, 503), false],
+    [net({ error: { code: 'service_unavailable' } }, 503), false],
+    [net(rejected, 502), false],
+    [{ ...net(rejected, 503), data: new ArrayBuffer(1025) }, false],
+    [
+      {
+        ...net(rejected, 503),
+        header: { 'cache-control': 'no-store', 'content-type': 'text/plain' },
+      },
+      false,
+    ],
+    [
+      {
+        ...net(rejected, 503),
+        data: Uint8Array.from(Buffer.from('{"error":{"code":"unknown","code":"relay_unavailable"}}'))
+          .buffer,
+      },
+      false,
+    ],
+  ]) {
+    const { page, requests } = await startPage({
+      respond(path, req) {
+        if (path === 'networks') return net(view)
+        if (path === requestPath)
+          return req.method === 'PUT' ? result : net({ ...requestsPage, items: [] })
+      },
+    })
+    await click(page, 'choose')
+    await click(page, 'request', '0')
+    const confirmation = page.data.networkPanel.token
+    await click(page, 'commit')
+    assert.equal(page.data.stage, 'ready')
+    assert.equal(page.data.networkPanel.page, 'stale')
+    assert.match(page.data.networkPanel.feedback, known ? /节点.*未受理/ : /刷新核对申请/)
+    await click(page, 'commit', '', confirmation)
+    assert.equal(requests.filter((req) => req.method === 'PUT').length, 1)
+    page.onUnload()
+  }
+})

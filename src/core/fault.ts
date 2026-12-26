@@ -6,6 +6,7 @@ export type Problem =
   | 'wrong-session'
   | 'unapproved'
   | 'unavailable'
+  | 'relay-unavailable'
   | 'expired'
   | 'denied'
   | 'uncertain'

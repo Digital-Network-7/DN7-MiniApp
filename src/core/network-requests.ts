@@ -175,7 +175,7 @@ export function requestControl(actions: Actions): RequestControl {
       if ([404, 409, 412, 428].includes(reply.status)) throw new Fault('conflict')
       if (reply.status === 429) throw new Fault('overloaded')
       if (reply.status === 503 && errorCode(reply) === 'relay_unavailable')
-        throw new Fault('unavailable')
+        throw new Fault('relay-unavailable')
       try {
         check(reply.status === 200 && reply.cacheControl === 'no-store')
         const updated = shape(parse(reply.body), [

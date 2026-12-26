@@ -237,6 +237,10 @@ export class NetworkPanel {
         this.hooks.expired()
         return
       }
+      if (code === 'relay-unavailable') {
+        this.stale('当前没有可用的私网节点，本次变更未受理。请稍后刷新再试。')
+        return
+      }
       if (action === 'choose' && code === 'unavailable' && this.devices && this.fresh()) {
         // A legacy service or offline picker must not block withdrawing a
         // visible request. The write still requires a current revision.

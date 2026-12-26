@@ -85,8 +85,14 @@ function response(value: Reply, path: string, method: Request['method']): Respon
   const me = path === '/api/v1/auth/me'
   const status = value.statusCode
   check(Number.isInteger(status) && status >= 100 && status < 600)
+  // Only this exact mutation defines a typed, pre-commit 503. Other
+  // upstream failures remain opaque even if they include JSON.
+  const requestError =
+    status === 503 && network && method === 'PUT' && isRequest(path.slice('/api/v1'.length))
   const missing =
-    (keys && status === 404) || (sensitive && [400, 403, 404, 409, 412, 429].includes(status))
+    requestError ||
+    (keys && status === 404) ||
+    (sensitive && [400, 403, 404, 409, 412, 429].includes(status))
   if (linking && status === 204) {
     check(
       path === '/api/v1/auth/mini/link/cancel' &&
@@ -102,6 +108,7 @@ function response(value: Reply, path: string, method: Request['method']): Respon
   )
   check(
     value.data instanceof ArrayBuffer &&
+      (!requestError || value.data.byteLength <= 1024) &&
       value.data.byteLength <=
         (keys
           ? MAX_HOST_KEY_BYTES
