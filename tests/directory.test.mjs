@@ -94,3 +94,65 @@ test('a login switch before a new page invalidates navigation before using the o
   assert.deepEqual(page.data.rows, [])
   page.onUnload()
 })
+
+for (const mode of ['editor', 'identities', 'keys']) {
+  test('closing ' + mode + ' preserves directory position only within the same login', async () => {
+    const { record } = await import('./host-key-fixture.mjs')
+    for (const later of [false, true]) {
+      for (const changed of [false, true]) {
+        let replaced = false
+        const { page, requests, sockets } = scenario({
+          respond(path) {
+            if (path === 'host-keys/' + host.id)
+              return reply(record('changed', 5), 200, {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'no-store',
+                ETag: '"5"',
+              })
+            if (path === 'auth/me' && replaced) return reply({ ...user, csrf_token: 'e'.repeat(43) })
+            return directory(path)
+          },
+        })
+        await page.onShow()
+        if (later) await flip(page, 'next')
+        page.search({ detail: { value: 'Alpha' } })
+        page.favorite(select(host.id))
+        const previous = page.data.agentPage.token
+        if (mode === 'keys') await page.reviewHost(select(host.id))
+        else if (mode === 'editor') page.editHost(select(host.id))
+        else page.identities()
+        const token = (mode === 'keys' ? page.data.keys : page.data.editor).token
+        const before = requests.length
+        replaced = changed
+        const event = { currentTarget: { dataset: { action: 'back', token } } }
+        if (mode === 'keys') await page.keyAction(event)
+        else await page.editAction(event)
+        assert.equal(sockets.length, 0)
+        assert.equal(page.data.stage, changed ? 'expired' : 'ready')
+        if (changed) {
+          assert.deepEqual(page.data.rows, [])
+          assert.equal(page.data.agentPage, null)
+          assert.equal(
+            requests.slice(before).some((r) => r.url.includes('/agent/')),
+            false,
+          )
+        } else {
+          assert.notEqual(page.data.agentPage.token, previous)
+          assert.equal(page.data.agentPage.first, later)
+          assert.equal(page.data.query, 'Alpha')
+          assert.equal(page.data.rows[0].favorite, true)
+          assert.ok(
+            requests
+              .slice(before)
+              .some((r) => r.url.endsWith('agent/devices' + (later ? '?after=' + cursor : ''))),
+          )
+          const n = requests.length
+          await flip(page, later ? 'first' : 'next', previous)
+          assert.equal(requests.length, n)
+        }
+        assert.ok(!JSON.stringify(page.data).includes(user.csrf_token))
+        page.onUnload()
+      }
+    }
+  })
+}

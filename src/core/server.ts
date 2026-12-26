@@ -114,6 +114,7 @@ export class Server {
   private readonly observations = new Map<string, History>()
   private readonly fileTasks = new Set<() => void>()
   private scope: Scope | undefined
+  private navigationSession: SessionInfo | undefined
 
   constructor(
     private readonly http: Http,
@@ -123,7 +124,18 @@ export class Server {
     private readonly idna?: ALabels,
   ) {}
 
+  private finishEdit(stamp: number) {
+    if (stamp !== this.stamp) return
+    const scope = this.scope
+    this.clear()
+    // Only the next paged reload may compare the old login. Retire every
+    // editor, file task, cached capability and catalog before doing so.
+    if (scope?.editing && (scope.catalog.agentAfter || scope.catalog.agentNext))
+      this.navigationSession = scope.session
+  }
+
   clear() {
+    this.navigationSession = undefined
     this.scope = undefined
     this.stamp++
     const stop = [...this.fileTasks]
@@ -209,7 +221,7 @@ export class Server {
   }
 
   async load(after = '', navigating = false): Promise<Catalog> {
-    const previous = this.scope?.session
+    const previous = this.scope?.session ?? this.navigationSession
     this.clear()
     const stamp = this.stamp
     const readSession = async () => sessionInfo(parse(await this.call(stamp, '/auth/me', 200)))
@@ -279,9 +291,7 @@ export class Server {
           check(scope.editing, 'closed')
           return this.exchange(scope.stamp, path, 'PUT', body, { 'If-Match': '"' + version + '"' })
         },
-        close: () => {
-          if (this.stamp === scope.stamp) this.clear()
-        },
+        close: () => this.finishEdit(scope.stamp),
       },
       this.idna,
     )
@@ -317,9 +327,7 @@ export class Server {
       read: (path) => this.call(stamp, path, 200),
       replace: (path, revision, body) =>
         this.call(stamp, path, 200, 'PUT', body, { 'If-Match': '"' + revision + '"' }),
-      close: () => {
-        if (this.stamp === stamp) this.clear()
-      },
+      close: () => this.finishEdit(stamp),
     })
   }
 
