@@ -198,3 +198,79 @@ test('an expired calendar review cannot spend a new year without confirmation', 
     assert.match(page.data.accountPanel.feedback, /年度/)
   }
 })
+
+async function atSignupPassword(finish) {
+  const fixture = scenario({
+    proof: async () => 'fixture',
+    respond: (path) => {
+      if (path === 'auth/me') return expired()
+      if (path === 'auth/registration') return reply({ mode: 'verified' }, 200, headers)
+      if (path === 'auth/mini/login') return reply({ error: { code: 'not_found' } }, 404, headers)
+      if (path === 'auth/signup/start')
+        return reply(
+          {
+            challenge_id: 'a03e4f46-c73e-48b3-8b23-2f9baa74d03e',
+            email: 'wx12ab34cd@dn7.cn',
+            expires_at: 1900000000,
+          },
+          202,
+          headers,
+        )
+      if (path === 'auth/signup/verify') return reply({ grant: 'g'.repeat(43) }, 200, headers)
+      if (path === 'auth/signup/finish') return finish()
+    },
+  })
+  const { page } = fixture
+  await page.onShow()
+  await page.manageAccount()
+  await act(page, 'signin')
+  await act(page, 'send', { email: 'isolated@example.invalid' })
+  await act(page, 'verify', { code: '123456' })
+  assert.equal(page.data.accountPanel.stage, 'password')
+  return fixture
+}
+const enrollmentSecret = 'sample-long-password'
+const creation = { password: enrollmentSecret, confirm: enrollmentSecret }
+test('expired signup proof returns to email verification and discards stale submissions', async () => {
+  let attempts = 0
+  const { page, patches } = await atSignupPassword(() => {
+    attempts++
+    return reply({ error: { code: 'verification_invalid' } }, 400, headers)
+  })
+  await act(page, 'create', { ...creation, confirm: 'mismatch' })
+  assert.equal(page.data.accountPanel.stage, 'password')
+  assert.equal(attempts, 0)
+  const token = page.data.accountPanel.token
+  await act(page, 'create', creation, token)
+  assert.equal(page.data.accountPanel.stage, 'enroll')
+  assert.match(page.data.accountPanel.feedback, /重新验证辅助邮箱/)
+  assert.equal(page.data.accountPanel.account, '')
+  await act(page, 'create', creation, token)
+  assert.equal(attempts, 1)
+  await act(page, 'send', { email: 'other@example.invalid' })
+  assert.equal(page.data.accountPanel.stage, 'code')
+  assert.ok(!JSON.stringify(patches).includes(enrollmentSecret))
+  assert.ok(!JSON.stringify(patches).includes('g'.repeat(43)))
+  page.onHide()
+})
+test('lost and malformed signup replies cannot consume a grant twice or claim expiry', async () => {
+  for (const result of [
+    reply({}, 201, headers),
+    reply({ error: { code: 'verification_invalid' } }, 400),
+    reply({}, 503, headers),
+  ]) {
+    let attempts = 0
+    const { page } = await atSignupPassword(() => {
+      attempts++
+      return result
+    })
+    const token = page.data.accountPanel.token
+    await act(page, 'create', creation, token)
+    assert.equal(page.data.accountPanel.stage, 'welcome')
+    assert.match(page.data.accountPanel.feedback, /登录/)
+    assert.doesNotMatch(page.data.accountPanel.feedback, /过期|重新验证/)
+    await act(page, 'create', creation, token)
+    assert.equal(attempts, 1)
+    page.onHide()
+  }
+})

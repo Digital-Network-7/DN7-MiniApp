@@ -14,6 +14,7 @@ export type Problem =
   | 'closed'
   | 'clock'
   | 'name-year'
+  | 'signup-expired'
 
 export class Fault extends Error {
   constructor(readonly problem: Problem = 'invalid') {

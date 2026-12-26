@@ -302,6 +302,12 @@ export class AccountPanel {
         return
       }
       if (this.api instanceof Enrollment) {
+        if (action === 'create' && problem(e) === 'signup-expired') {
+          this.forget()
+          this.stage = 'enroll'
+          note = '注册凭证已失效，请重新验证辅助邮箱。'
+          return
+        }
         if (
           action === 'approveLink' ||
           action === 'previewLink' ||
@@ -321,7 +327,10 @@ export class AccountPanel {
         this.change = undefined
         this.stage = 'stale'
       }
-      note = feedback(e)
+      note =
+        action === 'create' && problem(e) === 'uncertain'
+          ? '注册结果待确认，请先尝试登录核对账户。不会自动重复注册。'
+          : feedback(e)
     } finally {
       this.busy = false
       this.draw(note)

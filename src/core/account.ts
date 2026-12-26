@@ -194,6 +194,9 @@ export class Enrollment {
     if (unbound && result.status === 404 && errorCode(result) === 'not_found') return null
     if (result.status === 429) throw new Fault('overloaded')
     if (result.status === 409) throw new Fault('conflict')
+    if (result.status === 400 && route === 'signup/finish') {
+      throw new Fault(errorCode(result) === 'verification_invalid' ? 'signup-expired' : 'uncertain')
+    }
     if (result.status === 400) throw new Fault('invalid')
     check(
       result.status === expect && result.cacheControl === 'no-store',
@@ -324,18 +327,28 @@ export class Enrollment {
   async create(secret: string) {
     check(this.challenge !== '' && this.grant !== '')
     const credential = password(secret)
-    const grant = this.grant
-    this.grant = ''
-    const result = shape(
-      await this.call('signup/finish', 201, {
-        challenge_id: this.challenge,
-        grant,
-        password: credential,
-      }),
-      ['email'],
-    )
-    check(result.email === this.account, 'uncertain')
+    const grant = this.grant,
+      challenge_id = this.challenge,
+      account = this.account
+    // A locally rejected password never reaches this point. Once sent, a
+    // lost or malformed reply cannot prove that the grant is still usable.
     this.challenge = ''
-    return this.account
+    this.grant = ''
+    this.account = ''
+    try {
+      const result = shape(
+        await this.call('signup/finish', 201, { challenge_id, grant, password: credential }),
+        ['email'],
+      )
+      check(result.email === account, 'uncertain')
+      return account
+    } catch (e) {
+      if (
+        e instanceof Fault &&
+        ['closed', 'signup-expired', 'conflict', 'overloaded'].includes(e.problem)
+      )
+        throw e
+      throw new Fault('uncertain')
+    }
   }
 }

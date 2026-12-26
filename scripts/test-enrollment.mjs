@@ -2,6 +2,7 @@
 import { verifyLink } from './test-link.mjs'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
 import { once } from 'node:events'
 import { chmodSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -17,6 +18,7 @@ const mail = randomUUID() + '@example.invalid',
   subject = randomUUID()
 const linked = randomUUID()
 const second = randomUUID() + '@example.invalid'
+const expiredMail = randomUUID() + '@example.invalid'
 const links = new Set()
 const deliveries = new Map()
 const proofs = new Set()
@@ -44,7 +46,11 @@ const adapter = createServer({ allowHalfOpen: true }, (client) => {
       ) {
         deliveries.set(req.operation, req.code)
         client.end('OK')
-      } else if (req.operation === 'send_code' && req.to === mail && /^\d{6}$/.test(req.code)) {
+      } else if (
+        req.operation === 'send_code' &&
+        (req.to === mail || req.to === expiredMail) &&
+        /^\d{6}$/.test(req.code)
+      ) {
         code = req.code
         client.end('OK')
       } else client.end('{}')
@@ -139,6 +145,34 @@ try {
   screen('welcome')
   await act('signin')
   screen('enroll')
+  await act('send', { email: expiredMail })
+  screen('code')
+  await act('verify', { code })
+  screen('password')
+  // Expire only this fixture's verified challenge while the form sits open.
+  const db = new DatabaseSync(join(root, 'data', 'control.sqlite3'), { timeout: 2000 })
+  try {
+    verify(
+      db
+        .prepare(
+          'UPDATE signup_challenges SET issued_at=1,expires_at=2 WHERE verified=1 AND recovery_email=?',
+        )
+        .run(expiredMail).changes === 1,
+      'isolated challenge expiry',
+    )
+  } finally {
+    db.close()
+  }
+  await act('create', { password, confirm: password })
+  screen('enroll')
+  verify(
+    !cookie &&
+      !page.data.accountPanel.account &&
+      page.data.accountPanel.feedback.includes('重新验证辅助邮箱'),
+    'expired grant requires a new verification',
+  )
+  console.log('Passed verified registration grant expiry without retrying creation.')
+  code = ''
   await act('send', { email: mail })
   screen('code')
   const email = page.data.accountPanel.account
