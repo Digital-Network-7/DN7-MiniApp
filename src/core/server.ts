@@ -9,6 +9,14 @@ import {
   type Catalog,
   type SessionInfo,
 } from './assets'
+import {
+  address,
+  confirmUpdate,
+  errorCode,
+  readProfile,
+  updateBody,
+  type NameControl,
+} from './account'
 import { length } from './binary'
 import { check, Fault } from './fault'
 import { binding, HostKeys, type ALabels, type History } from './hostkeys'
@@ -148,7 +156,9 @@ export class Server {
     this.current(stamp)
     if (
       result.status === 401 ||
-      ((method === 'PUT' || path.startsWith('/host-keys/')) && result.status === 403)
+      ((method === 'PUT' || path.startsWith('/host-keys/')) &&
+        result.status === 403 &&
+        !(path === '/account/name' && errorCode(result) === 'current_password_invalid'))
     ) {
       this.clear()
       this.invalidated()
@@ -286,6 +296,47 @@ export class Server {
         if (this.stamp === stamp) this.clear()
       },
     })
+  }
+
+  names(): NameControl {
+    const scope = this.scope
+    check(scope && !scope.editing, 'wrong-session')
+    const read = async () => {
+      const raw = await this.exchange(scope.stamp, '/account/name')
+      const profile = readProfile(raw)
+      const active = await this.verifyLogin(scope)
+      this.current(scope.stamp)
+      check(address(profile.name) === active.account.email, 'conflict')
+      return profile
+    }
+    return {
+      load: read,
+      change: async (prior, change, secret) => {
+        const body = updateBody(prior, change, secret)
+        const before = await this.verifyLogin(scope)
+        check(before.account.email === address(prior.name), 'conflict')
+        const raw = await this.exchange(scope.stamp, '/account/name', 'PUT', body, {
+          'If-Match': '"' + prior.revision + '"',
+        })
+        this.current(scope.stamp)
+        if ([409, 412].includes(raw.status)) throw new Fault('conflict')
+        if (raw.status === 429) throw new Fault('overloaded')
+        if (raw.status === 403 && errorCode(raw) === 'current_password_invalid')
+          throw new Fault('denied')
+        if (raw.status === 400) throw new Fault('invalid')
+        check(raw.status === 200 && raw.cacheControl === 'no-store', 'uncertain')
+        let next
+        try {
+          next = confirmUpdate(prior, change, parse(raw.body, 4096))
+        } catch {
+          throw new Fault('uncertain')
+        }
+        const active = await this.verifyLogin(scope)
+        this.current(scope.stamp)
+        check(active.account.email === address(next.name), 'uncertain')
+        return next
+      },
+    }
   }
 
   async membership() {

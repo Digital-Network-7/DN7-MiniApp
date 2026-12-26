@@ -7,7 +7,7 @@ import runtime from '../dist/runtime/page.js'
 export const select = (id) => ({ currentTarget: { dataset: { id } } })
 export const touch = (key) => ({ currentTarget: { dataset: { key } } })
 export const input = (value) => ({ detail: { value } })
-export function scenario({ configured = true, respond, manual = false } = {}) {
+export function scenario({ configured = true, respond, manual = false, proof } = {}) {
   const time = clock(),
     requests = [],
     sockets = [],
@@ -60,7 +60,7 @@ export function scenario({ configured = true, respond, manual = false } = {}) {
     },
   }
   const page = {
-    ...runtime.createPage(ports, configured ? settings : null, time),
+    ...runtime.createPage(ports, configured ? settings : null, time, proof),
     setData(patch, done) {
       patches.push(patch)
       Object.assign(this.data, patch)

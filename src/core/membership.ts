@@ -139,6 +139,10 @@ export function present(snapshot: Snapshot) {
           ? '免费'
           : cost(option.monthly) + ' / 月　' + cost(option.yearly) + ' / 年',
       ...benefits(option.id),
+      networks:
+        option.id === 'free'
+          ? '1 个中国大陆私网'
+          : (option.id === 'pro' ? '2' : '5') + ' 个私网，可选中国大陆或境外',
       allowance: option.allowance === null ? '' : '月高速流量 ' + bytes(option.allowance),
       overage: option.overage === null ? '' : '超额后限速',
     })),

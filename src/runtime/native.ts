@@ -68,10 +68,18 @@ function header(headers: Record<string, string>, key: string) {
   return value
 }
 
-function response(value: Reply, keys: boolean): Response {
+function response(value: Reply, path: string): Response {
+  const keys = path.startsWith('/api/v1/host-keys/')
+  const sensitive =
+    path.startsWith('/api/v1/auth/signup/') ||
+    path === '/api/v1/auth/registration' ||
+    path === '/api/v1/auth/mini/login' ||
+    path === '/api/v1/account/name'
+  const me = path === '/api/v1/auth/me'
   const status = value.statusCode
   check(Number.isInteger(status) && status >= 100 && status < 600)
-  const missing = keys && status === 404
+  const missing =
+    (keys && status === 404) || (sensitive && [400, 403, 404, 409, 412, 429].includes(status))
   if (status === 204 || (status >= 400 && !missing)) return { status, body: '' }
   check((status >= 200 && status < 300) || missing)
   check(
@@ -79,9 +87,11 @@ function response(value: Reply, keys: boolean): Response {
   )
   check(
     value.data instanceof ArrayBuffer &&
-      value.data.byteLength <= (keys ? MAX_HOST_KEY_BYTES : 512 * 1024),
+      value.data.byteLength <= (keys ? MAX_HOST_KEY_BYTES : sensitive ? 4096 : 512 * 1024),
   )
   const body = decode(new Uint8Array(value.data))
+  if (sensitive || (me && header(value.header, 'cache-control')))
+    return { status, body, cacheControl: header(value.header, 'cache-control') }
   if (!keys) return { status, body }
   return {
     status,
@@ -316,7 +326,7 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
             if (finished) return
             close()
             try {
-              resolve(response(value, request.path.startsWith('/api/v1/host-keys/')))
+              resolve(response(value, request.path))
             } catch {
               reject(new Fault())
             }

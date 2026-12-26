@@ -1,3 +1,4 @@
+import type { Assertion } from '../core/account'
 import { native, type Host } from './native'
 import { initial, Workspace, type Update } from './workspace'
 import type { Settings } from './settings'
@@ -21,13 +22,16 @@ export function background() {
   visible.clear()
 }
 
-export function createPage(host: Host, settings: Settings | null, clock: Clock) {
+export function createPage(host: Host, settings: Settings | null, clock: Clock, proof?: Assertion) {
   const pages = new WeakMap<Surface, Workspace>()
   return {
     data: initial(),
     onLoad(this: Surface) {
       const services = settings ? native(host, settings, clock) : undefined
-      pages.set(this, new Workspace(services, clock, (patch, done) => this.setData(patch, done)))
+      pages.set(
+        this,
+        new Workspace(services, clock, (patch, done) => this.setData(patch, done), proof),
+      )
     },
     onShow(this: Surface) {
       const workspace = pages.get(this)
@@ -52,6 +56,17 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock) 
       }
       pages.delete(this)
     },
+    manageAccount(this: Surface) {
+      return pages.get(this)?.manageAccount()
+    },
+    accountAction(this: Surface, event: Tap) {
+      const { token, action } = event.currentTarget.dataset
+      return pages.get(this)?.accountAction(token ?? '', action ?? '')
+    },
+    accountSubmit(this: Surface, event: Tap & { detail: { value: Record<string, unknown> } }) {
+      const { token, action } = event.currentTarget.dataset
+      return pages.get(this)?.accountAction(token ?? '', action ?? '', event.detail.value)
+    },
     personal(this: Surface) {
       return pages.get(this)?.personal()
     },
@@ -59,7 +74,7 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock) 
       pages.get(this)?.closePlan()
     },
     refresh(this: Surface) {
-      void pages.get(this)?.refresh()
+      return pages.get(this)?.refresh()
     },
     search(this: Surface, input: Input) {
       pages.get(this)?.search(input.detail.value)

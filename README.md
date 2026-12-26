@@ -10,6 +10,10 @@ DN7 Mini App is the phone client for DN7. It shares saved hosts, identity refere
 
 > **Offline development. WeChat has not been exercised.** Page tests run in Node. The integration checks use isolated loopback processes. There is no verified platform login, real-device terminal or published Mini Program.
 
+## Account and username
+
+[Account settings](src/pages/hosts/account.wxml) support annual name changes and a single return during the 30-day hold. An early release requires the exact address shown. The [offline enrollment flow](src/core/account.ts) requires a trusted assertion provider, a verified external email and a separate password. Credentials are kept out of page data. The default build has no platform login provider. The Node-only test uses an isolated Server and an in-memory adapter.
+
 ## Mobile workspace
 
 The [native page](src/pages/hosts/index.wxml) opens on **My devices**. Search by name, host, group or tag. Each page shows up to 18 devices. Authorized SSH hosts have a connect button. Agent entries show the latest observations and standby snapshot. The [icon](src/assets/dn7.png) comes from [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png).
@@ -102,6 +106,7 @@ With a DN7 Server executable supporting Agent devices and personal membership, r
 
 ```sh
 npm run test:server -- ../DN7-Server/target/debug/dn7-server
+npm run test:enrollment -- ../DN7-Server/target/debug/dn7-server
 ```
 
 ## Local standby check

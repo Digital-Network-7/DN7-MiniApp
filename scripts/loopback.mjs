@@ -7,7 +7,7 @@ export function verify(ok, label) {
   if (!ok) throw new Error(label)
 }
 
-export function loopback(base, cookie) {
+export function loopback(base, cookie, acceptSession) {
   verify(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(base), 'expected loopback Server')
   verify(typeof cookie === 'string' && cookie.length < 512, 'expected test session')
   return async (request, signal) => {
@@ -25,6 +25,11 @@ export function loopback(base, cookie) {
         : AbortSignal.timeout(6000),
       body: request.body,
     })
+    if (acceptSession && response.status === 200 && request.path === '/api/v1/auth/mini/login') {
+      const token = (response.headers.get('set-cookie') ?? '').split(';')[0]
+      verify(/^__Host-dn7_session=[A-Za-z0-9_-]{43}$/.test(token), 'test session')
+      acceptSession(token)
+    }
     const data = await response.arrayBuffer()
     return {
       status: response.status,
@@ -37,7 +42,7 @@ export function loopback(base, cookie) {
   }
 }
 
-export function createPage(accountTransport) {
+export function createPage(accountTransport, proof) {
   const settings = { origin: 'https://loopback-fixture.example.invalid', relays: [] }
   const host = {
     request(options) {
@@ -64,7 +69,7 @@ export function createPage(accountTransport) {
     },
   }
   const page = {
-    ...runtime.createPage(host, settings, timers.clock),
+    ...runtime.createPage(host, settings, timers.clock, proof),
     setData(patch, done) {
       Object.assign(this.data, patch)
       done?.()

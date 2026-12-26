@@ -10,6 +10,10 @@ DN7 Mini App 是第七网络的手机端小程序，与已登录的 Server 账�
 
 > **离线开发阶段，尚未经过微信验证。** 页面测试运行在 Node 中，联调仅使用隔离的本机回环进程。平台登录与真机终端尚未验收，小程序未发布。
 
+## 账户与用户名
+
+[个人页](src/pages/hosts/account.wxml)可修改用户名，查看年度次数和 30 天保护期，或换回一次。提前释放需确认确切地址。[离线注册流程](src/core/account.ts)依赖可信身份适配器，验证辅助邮箱后单独设置密码。验证码、登录密码及授权凭证不写入页面数据。默认构建未连接平台登录，联调仅使用 Node、临时 Server 和内存适配器。
+
 ## 手机工作区
 
 [原生页面](src/pages/hosts/index.wxml)默认打开「我的设备」，可以按名称、主机、分组或标签搜索，每页最多 18 台设备。已获授权的 SSH 主机显示连接按钮，Agent 展示最近刷新的运行状态和待命快照。[图标](src/assets/dn7.png)来自 [DN7 Design](https://github.com/Digital-Network-7/DN7-Design/blob/main/icons/Mini/DN7-512.png)。
@@ -102,6 +106,7 @@ npm test
 
 ```sh
 npm run test:server -- ../DN7-Server/target/debug/dn7-server
+npm run test:enrollment -- ../DN7-Server/target/debug/dn7-server
 ```
 
 ## 本机待命验证

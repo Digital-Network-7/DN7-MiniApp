@@ -1,3 +1,5 @@
+import { Enrollment, type Assertion } from '../core/account'
+import { AccountPanel, type AccountView } from './account'
 import { Library, type Row } from '../core/assets'
 import { control, shortcut } from '../core/binary'
 import { problem } from '../core/fault'
@@ -17,6 +19,9 @@ export interface View {
   stage: 'offline' | 'loading' | 'ready' | 'expired' | 'failed'
   personal: 'closed' | 'loading' | 'ready' | 'failed' | 'stale'
   plan: PlanView | null
+  accountPanel: AccountView | null
+  canEnroll: boolean
+  canManageName: boolean
   snippets: SnippetView | null
   editor: EditorView | null
   keys: KeyView | null
@@ -61,6 +66,9 @@ export function initial(): View {
     stage: 'offline',
     personal: 'closed',
     plan: null,
+    accountPanel: null,
+    canEnroll: false,
+    canManageName: false,
     editor: null,
     keys: null,
     agentSnapshot: false,
@@ -133,8 +141,11 @@ export class Workspace {
   private panel: SnippetPanel | undefined
   private editing: Editor | undefined
   private reviews: KeyPanel | undefined
+  private account: AccountPanel | undefined
+  private canEnroll = false
+  private canManageName = false
   private get selecting() {
-    return this.editing || this.reviews
+    return this.editing || this.reviews || this.account
   }
   private selectionNonce = 0
   private query = ''
@@ -149,6 +160,7 @@ export class Workspace {
     private readonly services: Services | undefined,
     private readonly clock: Clock,
     private readonly update: Update,
+    private readonly prove?: Assertion,
   ) {
     if (services)
       this.server = new Server(services.http, services.permits, services.id, () => this.expire())
@@ -166,6 +178,8 @@ export class Workspace {
     }
     this.cancelPlan()
     const generation = ++this.version
+    this.canEnroll = false
+    this.canManageName = false
     this.owner = ''
     this.query = ''
     this.filter = 'all'
@@ -176,13 +190,48 @@ export class Workspace {
       if (generation !== this.version) return
       this.library.update(catalog)
       this.owner = catalog.account.id
-      this.update({ stage: 'ready', total: catalog.devices.length + catalog.agents.length })
+      this.canManageName = catalog.account.email.endsWith('@dn7.cn')
+      this.update({
+        stage: 'ready',
+        canManageName: this.canManageName,
+        total: catalog.devices.length + catalog.agents.length,
+      })
       this.publish()
     } catch (error) {
       if (generation !== this.version) return
       this.clear()
-      this.update({ ...initial(), stage: problem(error) === 'wrong-session' ? 'expired' : 'failed' })
+      this.canEnroll = problem(error) === 'wrong-session' && Boolean(this.prove)
+      this.update({
+        ...initial(),
+        canEnroll: this.canEnroll,
+        stage: problem(error) === 'wrong-session' ? 'expired' : 'failed',
+      })
     }
+  }
+  async manageAccount() {
+    if (!this.shown || this.selecting || this.active || !this.server || !this.services) return
+    const authorized = this.owner && this.planVisible && this.canManageName
+    if (!authorized && !(!this.owner && this.canEnroll && this.prove)) return
+    this.closePlan()
+    const api = authorized ? this.server.names() : new Enrollment(this.services.http, this.prove!)
+    const panel: AccountPanel = new AccountPanel(api, {
+      nonce: () => String(++this.selectionNonce),
+      draw: (accountPanel) => {
+        if (this.account === panel) this.update({ accountPanel })
+      },
+      exit: async () => {
+        if (this.account !== panel) return
+        this.account = undefined
+        this.update({ accountPanel: null })
+        await this.refresh()
+      },
+      expired: () => this.expire(),
+    })
+    this.account = panel
+    await panel.open()
+  }
+  accountAction(token: string, action: string, fields?: Record<string, unknown>) {
+    return this.account?.act(token, action, fields)
   }
   private cancelPlan() {
     this.planVersion++
@@ -329,7 +378,8 @@ export class Workspace {
   private expire() {
     if (!this.shown) return
     this.clear()
-    this.update({ ...initial(), stage: 'expired' })
+    this.canEnroll = Boolean(this.prove)
+    this.update({ ...initial(), canEnroll: this.canEnroll, stage: 'expired' })
   }
   private stop() {
     const active = this.active
@@ -345,6 +395,9 @@ export class Workspace {
   private clear() {
     this.version++
     this.cancelPlan()
+    this.account?.close()
+    this.account = undefined
+    this.canManageName = this.canEnroll = false
     this.reviews?.close()
     this.reviews = undefined
     this.editing?.close()

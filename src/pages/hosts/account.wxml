@@ -1,0 +1,62 @@
+<template name="accountPanel">
+  <view class="account-sheet">
+    <view class="identity-card">
+      <text class="identity-eyebrow">DN7 账户</text>
+      <text class="identity-primary">{{account.account || '登录第七网络'}}</text>
+      <text wx:if="{{account.stage === 'profile'}}" class="identity-muted">今年剩余 {{account.remaining}} / 1 次改名 · 北京时间 {{account.reset}} 刷新</text>
+    </view>
+    <text wx:if="{{account.feedback}}" class="identity-feedback">{{account.feedback}}</text>
+    <view wx:if="{{account.busy}}" class="identity-note">正在核对账户…</view>
+    <block wx:elif="{{account.stage === 'welcome' || account.stage === 'created'}}">
+      <text class="identity-note">{{account.stage === 'created' ? '账户已创建。重新验证身份后登录，WebApp 可使用上面的账号和登录密码。' : '验证后使用已绑定的账户。未绑定时可选择创建新账户。'}}</text>
+      <button class="identity-primary-action" data-token="{{account.token}}" data-action="signin" bindtap="accountAction">验证身份并登录</button>
+    </block>
+    <form wx:elif="{{account.stage === 'enroll'}}" data-token="{{account.token}}" data-action="send" bindsubmit="accountSubmit">
+      <text class="identity-title">绑定辅助邮箱</text>
+      <text class="identity-note">新账号由系统分配 wx 加 8 位随机字符。请用外部邮箱接收验证码。已有 DN7 账户请返回，避免创建重复账号。</text>
+      <input name="email" aria-label="辅助邮箱" placeholder="辅助邮箱" maxlength="254" class="identity-input" />
+      <button form-type="submit" class="identity-primary-action">创建新账号并发送验证码</button>
+    </form>
+    <block wx:elif="{{account.stage === 'code' || account.stage === 'password'}}">
+      <form wx:if="{{account.stage === 'code'}}" data-token="{{account.token}}" data-action="verify" bindsubmit="accountSubmit">
+        <text class="identity-note">请输入辅助邮箱收到的 6 位验证码，10 分钟内有效。</text>
+        <input name="code" type="number" aria-label="六位验证码" placeholder="六位验证码" maxlength="6" class="identity-input" />
+        <button form-type="submit" class="identity-primary-action">核验邮箱</button>
+      </form>
+      <form wx:else data-token="{{account.token}}" data-action="create" bindsubmit="accountSubmit">
+        <text class="identity-note">邮箱验证通过。请设置 12–128 字节的登录密码。</text>
+        <input name="password" password aria-label="登录密码" placeholder="登录密码" maxlength="128" class="identity-input" />
+        <input name="confirm" password aria-label="确认密码" placeholder="确认密码" maxlength="128" class="identity-input" />
+        <button form-type="submit" class="identity-primary-action">完成注册</button>
+      </form>
+      <button class="identity-action" data-token="{{account.token}}" data-action="again" bindtap="accountAction">重新验证辅助邮箱</button>
+    </block>
+    <block wx:elif="{{account.stage === 'profile'}}">
+      <view wx:if="{{account.prior}}" class="identity-protected">
+        <text class="identity-title">{{account.prior}}</text>
+        <text class="identity-note">保护至北京时间 {{account.until}}</text>
+        <button wx:if="{{account.canRestore}}" data-action="restore" data-token="{{account.token}}" bindtap="accountAction" class="identity-action">换回旧名</button>
+        <text wx:else class="identity-note">已换回一次，不能连续换回。</text>
+      </view>
+      <form wx:if="{{account.remaining}}" data-token="{{account.token}}" data-action="rename" bindsubmit="accountSubmit">
+        <text class="identity-title">新用户名</text>
+        <view class="identity-composite"><input name="name" aria-label="新用户名" placeholder="name" maxlength="32"/><text>@dn7.cn</text></view>
+        <text class="identity-note">3–32 位英文字母、数字或 . _ -，首尾为字母或数字，不能连续使用句点。</text>
+        <button form-type="submit" class="identity-primary-action">核对改名</button>
+      </form>
+      <button class="identity-action" data-token="{{account.token}}" data-action="read" bindtap="accountAction">刷新资料</button>
+    </block>
+    <form wx:elif="{{account.stage === 'review'}}" data-token="{{account.token}}" data-action="confirm" bindsubmit="accountSubmit">
+      <text class="identity-title">新的登录地址</text>
+      <text class="identity-address">{{account.target}}</text>
+      <text class="identity-note">确认后今年无法再改。当前名称将保护 30 天。地址释放后可能归他人，请先迁移告警与外部绑定。</text>
+      <checkbox-group wx:if="{{account.release}}" name="release" class="identity-warning">
+        <label><checkbox value="{{account.release}}" />我确认立即释放 {{account.release}}，无法再换回。</label>
+      </checkbox-group>
+      <input name="password" password aria-label="当前密码" placeholder="输入当前登录密码" maxlength="128" class="identity-input"/>
+      <button form-type="submit" class="identity-primary-action">{{account.restore ? '确认换回' : '确认改名'}}</button>
+      <button class="identity-action" data-token="{{account.token}}" data-action="cancel" bindtap="accountAction">取消</button>
+    </form>
+    <button wx:elif="{{account.stage === 'stale'}}" class="identity-primary-action" data-token="{{account.token}}" data-action="read" bindtap="accountAction">重新读取账户</button>
+  </view>
+</template>

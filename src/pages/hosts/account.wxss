@@ -1,0 +1,16 @@
+.account-sheet { margin-top:42rpx; word-break:break-all; }
+.identity-card,.identity-protected { display:flex; flex-direction:column; padding:34rpx; border-radius:28rpx; }
+.identity-card { background:#142352; color:#fff; }
+.identity-eyebrow { color:#a9c4ff; font-size:23rpx; }
+.identity-primary { font-weight:650; margin:16rpx 0; font-size:39rpx; }
+.identity-muted { color:#d6e2ff; line-height:1.6; font-size:23rpx; }
+.identity-protected { background:#fff; margin-top:24rpx; }
+.identity-title,.identity-address { display:block; margin:26rpx 0 15rpx; color:#17213a; font-weight:600; font-size:30rpx; }
+.identity-address { color:#1530ea; }
+.identity-note,.identity-feedback,.identity-warning { display:block; margin:22rpx 0; font-size:26rpx; line-height:1.6; color:#50617e; }
+.identity-feedback,.identity-warning { padding:20rpx; background:#fff2e9; color:#92360e; border-radius:18rpx; }
+.identity-input,.identity-composite { display:flex; align-items:center; background:#fff; border:2rpx solid #d2dbeb; border-radius:21rpx; min-height:90rpx; margin-top:21rpx; padding:0 24rpx; font-size:28rpx; }
+.identity-composite input { flex:1; min-width:0; }
+.identity-composite text { color:#1530ea; margin-left:10rpx; }
+.identity-primary-action,.identity-action { background:#1530ea; color:#fff; border-radius:22rpx; margin:26rpx 0 0; padding:22rpx; font-size:27rpx; font-weight:620; }
+.identity-action { color:#1530ea; background:#edf1ff; }

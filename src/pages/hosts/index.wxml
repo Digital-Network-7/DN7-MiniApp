@@ -1,3 +1,4 @@
+<import src="./account.wxml" />
 <import src="./editor.wxml" />
 <import src="./hostkeys.wxml" />
 <view wx:if="{{!terminal}}" class="shell">
@@ -7,14 +8,18 @@
       <text class="brand">DN7</text>
       <text class="subtitle">第七网络</text>
     </view>
-    <button wx:if="{{keys}}" class="refresh" disabled="{{keys.phase === 'saving'}}" data-token="{{keys.token}}" data-action="back" bindtap="keyAction">返回设备</button>
+    <button wx:if="{{accountPanel}}" class="refresh" disabled="{{accountPanel.busy}}" data-action="exit" data-token="{{accountPanel.token}}" bindtap="accountAction">返回</button>
+    <button wx:elif="{{keys}}" class="refresh" disabled="{{keys.phase === 'saving'}}" data-token="{{keys.token}}" data-action="back" bindtap="keyAction">返回设备</button>
     <button wx:elif="{{editor}}" class="refresh" disabled="{{editor.discard || editor.stage === 'saving'}}" data-token="{{editor.token}}" data-action="back" bindtap="editAction">{{editor.mode === 'pick' ? '返回草稿' : '返回设备'}}</button>
     <button wx:elif="{{stage === 'ready' ? personal === 'closed' : false}}" class="profile" bindtap="personal">个人方案</button>
-    <button wx:if="{{personal !== 'closed'}}" class="refresh" bindtap="closePlan">返回设备</button>
-    <button wx:elif="{{stage !== 'offline' ? (!editor ? !keys : false) : false}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
+    <button wx:if="{{!accountPanel ? personal !== 'closed' : false}}" class="refresh" bindtap="closePlan">返回设备</button>
+    <button wx:elif="{{!accountPanel ? (stage !== 'offline' ? (!editor ? !keys : false) : false) : false}}" class="refresh" disabled="{{stage === 'loading'}}" bindtap="refresh">刷新</button>
     <text wx:elif="{{stage === 'offline'}}" class="offline">离线开发版</text>
   </view>
-  <block wx:if="{{keys}}">
+  <block wx:if="{{accountPanel}}">
+    <template is="accountPanel" data="{{account: accountPanel}}" />
+  </block>
+  <block wx:elif="{{keys}}">
     <template is="hostkeys" data="{{keys: keys}}" />
   </block>
   <block wx:elif="{{editor}}">
@@ -25,6 +30,7 @@
       <text class="title">个人方案</text>
       <button wx:if="{{personal !== 'loading'}}" class="plan-refresh" bindtap="personal">刷新</button>
     </view>
+    <button wx:if="{{canManageName}}" class="identity-action" bindtap="manageAccount">用户名与登录地址</button>
     <block wx:if="{{personal === 'ready' ? plan : false}}">
       <view class="current-plan">
         <text class="plan-label">当前方案</text>
@@ -51,10 +57,11 @@
           <text class="tier-price">{{item.price}}</text>
         </view>
         <text class="tier-speed">带宽 {{item.speed}}　·　调度 {{item.priority}}</text>
+        <text class="plan-note">{{item.networks}}</text>
         <text wx:if="{{item.allowance}}" class="plan-note">{{item.allowance}}</text>
         <text wx:if="{{item.overage}}" class="plan-note">{{item.overage}}</text>
       </view>
-      <text class="plan-note">价格以人民币计。线路由系统自动分配，暂未开放在线订阅。</text>
+      <text class="plan-note">价格以人民币计。私网不限设备数，同一网络限同一区域。线路自动分配，实际速度受节点负载影响。暂未开放在线订阅。</text>
     </block>
     <view wx:else class="empty">
       <text wx:if="{{personal === 'loading'}}" class="empty-title">正在核对个人方案</text>
@@ -119,7 +126,8 @@
       </block>
       <block wx:elif="{{stage === 'expired'}}">
         <text class="empty-title">请重新验证账户</text>
-        <text class="description">登录状态已失效。请在可信账户入口重新验证后刷新。</text>
+        <button wx:if="{{canEnroll}}" class="identity-primary-action" bindtap="manageAccount">登录或注册</button>
+        <text wx:else class="description">登录状态已失效。请在可信账户入口重新验证后刷新。</text>
       </block>
       <block wx:else>
         <text class="empty-title">暂时无法同步</text>
