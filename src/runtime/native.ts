@@ -305,7 +305,13 @@ export function native(host: Host, settings: Settings, clock: Clock): Services {
     })
   const http: Http = (request) =>
     new Promise((resolve, reject) => {
-      if (request.path.startsWith('/api/v1/agent/monitoring/')) {
+      if (/^\/api\/v1\/agent\/(?:routes|devices)\?/.test(request.path)) {
+        const query = request.path.slice(request.path.indexOf('?') + 1)
+        check(
+          request.method === 'GET' &&
+            (query === 'online=1' || (query.startsWith('after=') && uuid(query.slice(6)))),
+        )
+      } else if (request.path.startsWith('/api/v1/agent/monitoring/')) {
         const binding = /^\/api\/v1\/agent\/monitoring\/([0-9a-f-]{36})(.*)$/.exec(request.path)
         check(binding && uuid(binding[1]))
         check(

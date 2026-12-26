@@ -101,8 +101,15 @@
         <button class="chip {{filter === 'favorite' ? 'chosen' : ''}}" bindtap="favorites">收藏</button>
         <button class="chip {{filter === 'recent' ? 'chosen' : ''}}" bindtap="recent">最近连接</button>
         <button class="chip" bindtap="identities">身份</button>
-        <text class="hint">{{matches}} 台设备</text>
+        <text class="hint">{{agentPage ? '本批 ' : ''}}{{matches}} 台设备</text>
       </view>
+      <block wx:if="{{agentPage}}">
+        <text class="snapshot">搜索和收藏显示当前批次的 Agent，SSH 主机始终保留。</text>
+        <view class="pager">
+          <button disabled="{{!agentPage.first}}" data-token="{{agentPage.token}}" data-action="first" bindtap="agentBatch">返回首批</button>
+          <button disabled="{{!agentPage.next}}" data-token="{{agentPage.token}}" data-action="next" bindtap="agentBatch">下一批 Agent</button>
+        </view>
+      </block>
       <text wx:if="{{agentSnapshot}}" class="snapshot">Agent 状态为上次刷新结果，点「历史与告警」查看监控。</text>
       <view wx:if="{{rows.length}}" class="list">
         <view class="host" wx:for="{{rows}}" wx:key="id">

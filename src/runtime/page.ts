@@ -115,6 +115,10 @@ export function createPage(host: Host, settings: Settings | null, clock: Clock, 
     next(this: Surface) {
       pages.get(this)?.move(1)
     },
+    agentBatch(this: Surface, event: Tap) {
+      const { token, action } = event.currentTarget.dataset
+      return pages.get(this)?.agentBatch(token ?? '', action ?? '')
+    },
     previous(this: Surface) {
       pages.get(this)?.move(-1)
     },

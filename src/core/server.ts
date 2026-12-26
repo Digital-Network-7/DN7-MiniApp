@@ -208,25 +208,32 @@ export class Server {
     return result.body
   }
 
-  async load(): Promise<Catalog> {
+  async load(after = '', navigating = false): Promise<Catalog> {
+    const previous = this.scope?.session
     this.clear()
     const stamp = this.stamp
     const readSession = async () => sessionInfo(parse(await this.call(stamp, '/auth/me', 200)))
     const start = await readSession()
+    if (after || navigating)
+      check(
+        previous && start.account.id === previous.account.id && start.csrf === previous.csrf,
+        'wrong-session',
+      )
+    const suffix = after ? '?after=' + uuid(after) : ''
     const get = (path: string) => (cursor: string) =>
       this.call(stamp, path + (cursor ? '?after=' + uuid(cursor) : ''), 200)
     const [devices, identities, rawCapabilities, rawAgents] = await Promise.all([
       pages(get('/devices'), device),
       pages(get('/identities'), identity),
       this.call(stamp, SESSIONS + '/capabilities', 200),
-      this.call(stamp, '/agent/devices', 200),
+      this.call(stamp, '/agent/devices' + suffix, 200),
     ])
     const hints = capabilities(parse(rawCapabilities, PAGE)).filter((c) => this.permits(c.relay_url))
-    const reported = agents(parse(rawAgents, PAGE))
+    const reported = agents(parse(rawAgents, PAGE), after)
     if (reported.enabled && reported.items.some((item) => item.online)) {
       try {
-        const raw = await this.call(stamp, '/agent/routes', 200)
-        reported.items = withRoutes(reported.items, parse(raw, PAGE))
+        const raw = await this.call(stamp, '/agent/routes' + suffix, 200)
+        reported.items = withRoutes(reported.items, parse(raw, PAGE), after)
       } catch (error) {
         // Older authorities and malformed optional snapshots leave readiness
         // unknown. An authentication change always invalidates the whole view.
@@ -244,6 +251,8 @@ export class Server {
       capabilities: hints,
       agents: reported.items,
       agentEnabled: reported.enabled,
+      ...(after ? { agentAfter: after } : {}),
+      ...(reported.next_cursor ? { agentNext: reported.next_cursor } : {}),
     }
     if (this.owner !== end.account.id) {
       this.observations.clear()

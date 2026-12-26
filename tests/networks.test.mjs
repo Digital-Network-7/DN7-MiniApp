@@ -482,3 +482,33 @@ test('a pending withdrawal is discarded when its snapshot expires', async () => 
   assert.equal(requests.filter((request) => request.method === 'PUT').length, 0)
   page.onUnload()
 })
+
+test('the chooser checks online controls when the first directory page is all offline', async () => {
+  const id = (n) => '30000000-0000-4000-8000-' + String(n).padStart(12, '0')
+  const records = Array.from({ length: 128 }, (_, i) => ({
+    device_id: id(i + 1),
+    agent_id: id(i + 500),
+    online: false,
+    device_name: 'Offline',
+  }))
+  const active = { ...observed, device_id: id(135), agent_id: id(900) }
+  const { page, requests } = await startPage({
+    respond(path) {
+      if (path === 'networks') return net(view)
+      if (path === requestPath) return net({ ...requestsPage, items: [] })
+      if (path === 'agent/devices')
+        return net({ enabled: true, items: records, next_cursor: id(128) })
+      if (path === 'agent/devices?online=1') return net({ enabled: true, items: [active] })
+      if (path === 'agent/routes?online=1')
+        return net({
+          items: [{ device_id: active.device_id, agent_id: active.agent_id, ready: true }],
+        })
+    },
+  })
+  await click(page, 'choose')
+  assert.equal(page.data.networkPanel.devices.rows.length, 1)
+  assert.equal(page.data.networkPanel.devices.rows[0].name, active.device_name)
+  assert.equal(requests.filter((r) => r.url.includes('online=1')).length, 2)
+  assert.ok(!requests.some((r) => r.url.includes('?after=')))
+  page.onUnload()
+})

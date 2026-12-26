@@ -57,6 +57,8 @@ export interface Catalog {
   agents: Agent[]
   capabilities: Capability[]
   agentEnabled: boolean
+  agentAfter?: string
+  agentNext?: string
 }
 
 export function label(value: unknown, max: number, min = 1): string {
@@ -168,15 +170,33 @@ function unique<T extends { device_id: string }>(raw: unknown, read: (v: unknown
   check(new Set(items.map((item) => item.device_id)).size === items.length)
   return items
 }
+// Navigation never follows a server-supplied URL. Only a complete ordered
+// page can yield a device ID to use as the next keyset anchor.
+function directoryPage(items: { device_id: string }[], cursor: unknown, selector: string) {
+  const next = cursor === undefined ? '' : uuid(cursor)
+  check(items.length <= 128)
+  if (selector || next) {
+    let previous = selector && selector !== 'online' ? uuid(selector) : ''
+    for (const { device_id } of items) {
+      check(device_id > previous)
+      previous = device_id
+    }
+    check(!next || (selector !== 'online' && items.length === 128 && previous === next))
+  }
+  return next
+}
+
 // Agent installation IDs change on replacement, even if the device ID
 // remains the same. Never attach a stale readiness signal by device alone.
-export function withRoutes(devices: Agent[], raw: unknown): Agent[] {
-  const entries = unique(shape(raw, ['items']).items, (value) => {
+export function withRoutes(devices: Agent[], raw: unknown, selector = ''): Agent[] {
+  const page = shape(raw, ['items'], ['next_cursor'])
+  const entries = unique(page.items, (value) => {
     const item = shape(value, ['device_id', 'agent_id', 'ready'])
     check(typeof item.ready === 'boolean')
     return { device_id: uuid(item.device_id), agent_id: uuid(item.agent_id), ready: item.ready }
   })
   check(new Set(entries.map((item) => item.agent_id)).size === entries.length)
+  directoryPage(entries, page.next_cursor, selector)
   const routes = new Map(entries.map((row) => [row.device_id, row]))
   return devices.map((device) => {
     const state = routes.get(device.device_id)
@@ -187,12 +207,14 @@ export function withRoutes(devices: Agent[], raw: unknown): Agent[] {
   })
 }
 
-export function agents(value: unknown) {
-  const a = shape(value, ['enabled', 'items'])
+export function agents(value: unknown, selector = '') {
+  const a = shape(value, ['enabled', 'items'], ['next_cursor'])
   check(typeof a.enabled === 'boolean')
   const items = unique(a.items, agent)
   check(new Set(items.map((i) => i.agent_id)).size === items.length)
-  return { enabled: a.enabled, items }
+  if (selector === 'online') check(items.every((i) => i.online))
+  const next = directoryPage(items, a.next_cursor, selector)
+  return { enabled: a.enabled, items, ...(next ? { next_cursor: next } : {}) }
 }
 export function capabilities(value: unknown) {
   return unique(shape(value, ['items']).items, capability)
@@ -280,7 +302,9 @@ export class Library {
     ]
     const ids = new Set(this.rows.map((item) => item.id))
     check(ids.size === this.rows.length)
-    this.pins = new Set([...this.pins].filter((id) => ids.has(id)))
+    // An absent row on a partial page may be a favorite on another page.
+    if (!catalog.agentAfter && !catalog.agentNext)
+      this.pins = new Set([...this.pins].filter((id) => ids.has(id)))
     this.recents = this.recents.filter((id) => ids.has(id))
   }
   favorite(owner: string, id: string) {

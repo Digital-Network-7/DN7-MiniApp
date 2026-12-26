@@ -30,6 +30,7 @@ export interface View {
   editor: EditorView | null
   keys: KeyView | null
   agentSnapshot: boolean
+  agentPage: { token: string; first: boolean; next: boolean } | null
   rows: Row[]
   total: number
   matches: number
@@ -78,6 +79,7 @@ export function initial(): View {
     editor: null,
     keys: null,
     agentSnapshot: false,
+    agentPage: null,
     rows: [],
     query: '',
     filter: 'all',
@@ -156,6 +158,7 @@ export class Workspace {
     return this.editing || this.reviews || this.account || this.networks || this.monitor
   }
   private selectionNonce = 0
+  private agentWindow: { after: string; next: string; token: string } | undefined
   private query = ''
   private filter: Filter = 'all'
   private page = 1
@@ -178,7 +181,13 @@ export class Workspace {
     this.shown = true
     await this.refresh()
   }
-  async refresh() {
+  async agentBatch(token: string, action: string) {
+    const current = this.agentWindow
+    if (!this.owner || !current || token !== current.token || this.planVisible) return
+    if (action === 'first' && current.after) await this.refresh('')
+    else if (action === 'next' && current.next) await this.refresh(current.next)
+  }
+  async refresh(after = this.agentWindow?.after ?? '') {
     if (!this.shown || this.active || this.selecting) return
     if (!this.server) {
       this.update(initial())
@@ -186,6 +195,8 @@ export class Workspace {
     }
     this.cancelPlan()
     const generation = ++this.version
+    const navigating = !!this.agentWindow
+    this.agentWindow = undefined
     this.canEnroll = false
     this.canManageName = false
     this.owner = ''
@@ -194,15 +205,24 @@ export class Workspace {
     this.page = 1
     this.update({ ...initial(), stage: 'loading' })
     try {
-      const catalog = await this.server.load()
+      const catalog = await this.server.load(after, navigating)
       if (generation !== this.version) return
       this.library.update(catalog)
+      if (after || catalog.agentNext)
+        this.agentWindow = {
+          after,
+          next: catalog.agentNext ?? '',
+          token: String(++this.selectionNonce),
+        }
       this.owner = catalog.account.id
       this.canManageName = catalog.account.email.endsWith('@dn7.cn')
       this.update({
         stage: 'ready',
         canManageName: this.canManageName,
         total: catalog.devices.length + catalog.agents.length,
+        agentPage: this.agentWindow
+          ? { token: this.agentWindow.token, first: !!after, next: !!this.agentWindow.next }
+          : null,
       })
       this.publish()
     } catch (error) {
@@ -480,6 +500,7 @@ export class Workspace {
     this.services?.release()
     this.server?.clear()
     this.library.reset()
+    this.agentWindow = undefined
     this.owner = ''
   }
   hide(unload = false) {

@@ -109,12 +109,18 @@ export function requestControl(actions: Actions): RequestControl {
       check(locate(before, page.id, page.revision).state === 'eligible', 'conflict')
       const report = await actions.get('/agent/devices')
       check(report.status === 200, 'unavailable')
-      const devices = agents(parse(report.body, 512 * 1024))
+      let devices = agents(parse(report.body, 512 * 1024))
+      const selector = devices.next_cursor ? 'online' : ''
+      if (selector) {
+        const active = await actions.get('/agent/devices?online=1')
+        check(active.status === 200, 'unavailable')
+        devices = agents(parse(active.body, 512 * 1024), selector)
+      }
       const result: Candidate[] = []
       if (devices.enabled && devices.items.some((row) => row.online)) {
-        const reply = await actions.get('/agent/routes')
+        const reply = await actions.get('/agent/routes' + (selector ? '?online=1' : ''))
         check(reply.status === 200, 'unavailable')
-        for (const row of withRoutes(devices.items, parse(reply.body, 512 * 1024))) {
+        for (const row of withRoutes(devices.items, parse(reply.body, 512 * 1024), selector)) {
           if (!row.online || !row.standby) continue
           const target = { device: row.device_id, agent: row.agent_id, name: row.device_name }
           if (!page.items.some((other) => same(other, target))) result.push(target)

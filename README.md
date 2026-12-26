@@ -24,6 +24,8 @@ No configuration starts a socket or an SSH session. Packet forwarding and device
 
 ## Agent history and alerts
 
+An account can keep more Agent devices than one listener has active slots. The workspace loads up to 128 at a time. Select **下一批 Agent** to continue and **返回首批** to restart. Search covers the current Agent batch and your SSH hosts. Private network requests also check for eligible online devices outside the current batch. Favorites persist across batches in the same foreground session.
+
 Open **历史与告警** on a paired Agent to load a time-stamped snapshot. The list itself never requests history. The [device panel](src/runtime/monitor.ts) checks the installation, owner session and policy version. Only an online Agent with local metrics enabled can start recording after explicit confirmation. CPU, memory and root disk thresholds are independent. Stopping recording closes open alerts. The Server expires samples and closed episodes after seven days.
 
 Choose one hour, one day or one week. Each page shows up to eight intervals, newest first, in Beijing time. Missing values remain unknown. Host byte totals cover comparable intervals only and stay separate from subscription usage. The panel clears on account change, backgrounding or two minutes without reload. A lost save response requires a fresh read. SSH-only devices have no monitoring action. Node exercises the page controller and local Server. Native rendering and platform login remain unverified.
@@ -125,7 +127,7 @@ npm run test:enrollment -- ../DN7-Server/target/debug/dn7-server
 
 ## Local standby check
 
-The [standby test](scripts/test-standby.py) uses the local [Agent fixture](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab) on Linux or macOS with Python 3. Build the Server and Relay binaries plus the Agent tool and its provisioning example with `cargo build --locked -p dn7-agent-local --bins --examples` in DN7-Agent. Leave loopback ports 18444, 18446, 17446 and 19092 free. The verified combination uses Server `fd1d9b9`, Relay `bf4f638` and Agent `0bf0c03`.
+The [standby test](scripts/test-standby.py) uses the local [Agent fixture](https://github.com/Digital-Network-7/DN7-Agent/tree/main/tools/local/lab) on Linux or macOS with Python 3. Build the Server and Relay binaries plus the Agent tool and its provisioning example with `cargo build --locked -p dn7-agent-local --bins --examples` in DN7-Agent. Leave loopback ports 18444, 18446, 17446 and 19092 free. The verified combination uses Server `50147e1`, Relay `bf4f638` and Agent `0bf0c03`.
 
 ```sh
 npm run test:standby -- ../DN7-Agent/tools/local/lab \
@@ -151,7 +153,7 @@ Four real sessions cover a 42 × 22 PTY, a saved snippet with zero bytes sent be
 
 ## Local SFTP check
 
-Run the [file test](scripts/test-files.mjs) with the terminal laboratory above and an installed OpenSSH `sftp-server`. Leave additional loopback ports 17445, 18445 and 19091 free. The verified combination uses Server `fd1d9b9` and Relay `bf4f638`, built with the Relay lab binaries from the same revision.
+Run the [file test](scripts/test-files.mjs) with the terminal laboratory above and an installed OpenSSH `sftp-server`. Leave additional loopback ports 17445, 18445 and 19091 free. The verified combination uses Server `50147e1` and Relay `bf4f638`, built with the Relay lab binaries from the same revision.
 
 ```sh
 npm run test:files -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
@@ -161,7 +163,7 @@ The [Node-only adapter](scripts/file-fixture.mjs) checks the dedicated TLS trust
 
 ## Local SSH host key check
 
-Use the same loopback setup as the SFTP check with Server `fd1d9b9` and Relay `bf4f638`. The [Node driver](scripts/test-host-keys.mjs) starts the laboratory with `--host-keys --files --metered`. It gets the independent expected fingerprint from the disposable fixture. The page receives its proposal only from Server.
+Use the same loopback setup as the SFTP check with Server `50147e1` and Relay `bf4f638`. The [Node driver](scripts/test-host-keys.mjs) starts the laboratory with `--host-keys --files --metered`. It gets the independent expected fingerprint from the disposable fixture. The page receives its proposal only from Server.
 
 ```sh
 npm run test:host-keys -- ../DN7-Relay/tools/lab/integrated.py ../DN7-Server/target/debug/dn7-server ../DN7-Relay/target/debug
