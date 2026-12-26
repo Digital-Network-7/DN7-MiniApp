@@ -44,11 +44,24 @@ Open **快捷指令** in an active terminal with an empty draft and Ctrl release
 
 Filling sends zero terminal bytes. Pressing **发送 ↵** separately sends the current draft and Return. Review the destination and text first. The Server stores snippets in readable form. Keep passwords, keys and tokens out of snippets. Manage saved entries in the Web App. If a host lacks the required Unicode safety checks, the client will not load the affected text.
 
+## Personal plans
+
+The [personal plans page](src/core/membership.ts) lists monthly and yearly prices in RMB. The current plan summary and comparison both display bandwidth and scheduling labels by plan. The rates and scheduling order in parentheses are for reference only and do not appear in the app.
+
+| Plan | Bandwidth | Scheduling |
+| --- | --- | --- |
+| Free | High speed (10 Mbps) | Standard (third) |
+| Pro | Ultra speed (30 Mbps) | Priority (second) |
+| Ultra | Ultra speed (30 Mbps) | Priority (first) |
+
+The page shows the monthly high-speed allowance when the server publishes one. If the server sets an overage rate, the page indicates that speeds drop after the allowance runs out and omits the rate. Byte counts remain exact decimal strings. Missing figures stay unknown.
+
+The client reads `/api/v1/account/membership` on demand and rechecks the login and active plan. Refresh after five minutes, expiry or a UTC month boundary, whichever comes first. There is no checkout or subscription action.
+
 ## Implemented client logic
 
 - [Inventory](src/core/assets.ts) reads account-scoped hosts, linked identities and optional Agent observations. Groups, search, favorites and the 12 most recently connected hosts stay in memory. An Agent observation confers no permission to open a terminal.
 - **Standby** is a read-only snapshot from `/api/v1/agent/routes`. A ready result needs an online device with the same device and installation IDs. Missing, replaced, duplicated or malformed records cannot show readiness. Tap Refresh to update the snapshot.
-- [Personal plans](src/core/membership.ts) compares Free, Pro and Ultra in RMB, with speed, scheduling priority and any published allowance or overage rate. The client reads `/api/v1/account/membership` on demand and rechecks the login and active plan. Byte counts remain exact decimal strings. Missing figures stay unknown. Refresh after five minutes, expiry or a UTC month boundary. There is no checkout or subscription action.
 - [Server access](src/core/server.ts) validates the active login before and after loading pages. A device needs an exact identity and version match on a preapproved Relay. Lost ticket issuance permits one status lookup and at most one atomic replacement of an unused first ticket.
 - [Terminal lifecycle](src/core/terminal.ts) checks the correlation ID, session, dimensions and 256 KiB output window. Credit follows display consumption. Closure, revocation and network loss release the connection and drop pending input. There is no input replay.
 - [Raw byte handling](src/core/binary.ts) supports touch shortcuts, split UTF-8 sequences, 32 KiB frames, a 64 KiB input limit and lossless decimal counters without requiring browser APIs.

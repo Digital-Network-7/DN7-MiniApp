@@ -5,7 +5,6 @@ import { integer, oneOf, shape } from './json'
 const order = ['free', 'pro', 'ultra'] as const
 type Plan = (typeof order)[number]
 const names: Record<Plan, string> = { free: 'Free', pro: 'Pro', ultra: 'Ultra' }
-const ranks = ['第一顺位', '第二顺位', '第三顺位'] as const
 const time = (value: unknown) => integer(value, 0, 253402300799)
 
 function period(raw: unknown) {
@@ -110,14 +109,18 @@ function bytes(value: string) {
   return value.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' B'
 }
 
+function benefits(plan: Plan) {
+  return plan === 'free' ? { speed: '高速', priority: '常规' } : { speed: '极速', priority: '优先' }
+}
+
 export function present(snapshot: Snapshot) {
   const { plan, end, window, usage } = snapshot
-  const current = snapshot.plans.find((offer) => offer.id === plan)!
+  const current = benefits(plan)
   return {
     current: names[plan],
     validity: end === null ? '当前为免费方案' : '有效期至 ' + utc(end),
-    currentSpeed: current.speed + ' Mbps',
-    currentRank: ranks[current.priority - 1]!,
+    currentSpeed: current.speed,
+    currentRank: current.priority,
     period: window ? utc(window.start).slice(0, 7) + ' · UTC 自然月' : '统计周期待确认',
     asOf: usage ? '更新于 ' + utc(usage.at) : '',
     usage: usage
@@ -135,10 +138,9 @@ export function present(snapshot: Snapshot) {
         option.id === 'free'
           ? '免费'
           : cost(option.monthly) + ' / 月　' + cost(option.yearly) + ' / 年',
-      speed: option.speed + ' Mbps',
-      priority: ranks[option.priority - 1]!,
+      ...benefits(option.id),
       allowance: option.allowance === null ? '' : '月高速流量 ' + bytes(option.allowance),
-      overage: option.overage === null ? '' : '超额后 ' + option.overage + ' kbps',
+      overage: option.overage === null ? '' : '超额后限速',
     })),
   }
 }

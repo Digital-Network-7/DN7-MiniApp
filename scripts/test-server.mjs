@@ -99,9 +99,21 @@ try {
     })
   }
   const catalog = await owner.client.load()
+  const beforeMembership = Date.now()
   const billing = await owner.client.membership()
+  // The request may cross the promotion boundary on the local test server.
+  const expectedPro = [beforeMembership, Date.now()].map((now) =>
+    now < Date.parse('2027-07-01T00:00:00+08:00') ? 99 : 299,
+  )
+  const [free, pro, ultra] = billing.plans
   verify(
-    billing.plan === 'free' && billing.plans.map((p) => p.monthly).join(',') === '0,99,990',
+    billing.plan === 'free' &&
+      free.monthly === 0 &&
+      free.yearly === 0 &&
+      expectedPro.includes(pro.monthly) &&
+      pro.yearly === pro.monthly * 10 &&
+      ultra.monthly === 990 &&
+      ultra.yearly === 9900,
     'personal tier catalog',
   )
   verify(
@@ -136,7 +148,10 @@ try {
   verify(
     page.data.personal === 'ready' &&
       page.data.plan.current === 'Free' &&
-      page.data.plan.tiers.map((t) => t.priority).join(',') === '第三顺位,第二顺位,第一顺位',
+      page.data.plan.currentSpeed === '高速' &&
+      page.data.plan.currentRank === '常规' &&
+      page.data.plan.tiers.map((t) => t.speed).join(',') === '高速,极速,极速' &&
+      page.data.plan.tiers.map((t) => t.priority).join(',') === '常规,优先,优先',
     'mobile membership',
   )
   page.closePlan()

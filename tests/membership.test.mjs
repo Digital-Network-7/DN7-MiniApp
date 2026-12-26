@@ -14,21 +14,48 @@ const meter = {
 test('read-only Free, Pro and Ultra stay sorted and do not invent unreported usage or monthly limits', () => {
   const view = present(membership({ ...source, plans: [...source.plans].reverse() }))
   assert.equal(view.current, 'Free')
-  assert.equal(view.currentSpeed, '10 Mbps')
-  assert.equal(view.currentRank, '第三顺位')
+  assert.equal(view.currentSpeed, '高速')
+  assert.equal(view.currentRank, '常规')
   assert.equal(view.period, '2027-01 · UTC 自然月')
   assert.equal(view.asOf, '')
   assert.deepEqual(view.usage, [])
   assert.deepEqual(
     view.tiers.map((t) => [t.name, t.selected, t.price, t.speed, t.priority]),
     [
-      ['Free', true, '免费', '10 Mbps', '第三顺位'],
-      ['Pro', false, '¥0.99 / 月　¥9.90 / 年', '30 Mbps', '第二顺位'],
-      ['Ultra', false, '¥9.90 / 月　¥99 / 年', '30 Mbps', '第一顺位'],
+      ['Free', true, '免费', '高速', '常规'],
+      ['Pro', false, '¥0.99 / 月　¥9.90 / 年', '极速', '优先'],
+      ['Ultra', false, '¥9.90 / 月　¥99 / 年', '极速', '优先'],
     ],
   )
   assert.ok(view.tiers.every((t) => !t.allowance && !t.overage))
   assert.equal(present(membership({ ...source, period: null })).period, '统计周期待确认')
+})
+test('summary and comparison labels follow the plan even when rates and ranks change', () => {
+  const plans = source.plans.map((tier, index) => ({
+    ...tier,
+    speed_mbps: 50,
+    priority: index + 1,
+  }))
+  for (const [plan, speed, priority] of [
+    ['free', '高速', '常规'],
+    ['pro', '极速', '优先'],
+    ['ultra', '极速', '优先'],
+  ]) {
+    const ends_at = plan === 'free' ? null : source.period.ends_at
+    const view = present(membership({ ...source, plan, plans, ends_at }))
+    const selected = view.tiers.find((tier) => tier.selected)
+    assert.deepEqual([view.currentSpeed, view.currentRank], [speed, priority])
+    assert.deepEqual([selected.speed, selected.priority], [speed, priority])
+  }
+})
+test('the regular Pro price comes from the refreshed catalog with no entitlement change', () => {
+  const regular = structuredClone(source)
+  const pro = regular.plans.find((tier) => tier.plan === 'pro')
+  pro.monthly_fen = 299
+  pro.yearly_fen = 2990
+  const view = present(membership(regular))
+  assert.equal(view.tiers[1].price, '¥2.99 / 月　¥29.90 / 年')
+  assert.equal(view.current, 'Free')
 })
 test('meter counters retain every byte and only exact conversions use SI units', () => {
   const input = structuredClone(source)
@@ -40,7 +67,7 @@ test('meter counters retain every byte and only exact conversions use SI units',
   assert.equal(view.current, 'Pro')
   assert.equal(view.validity, '有效期至 2027-02-01 00:00:00 UTC')
   assert.equal(view.tiers[1].allowance, '月高速流量 1 TB')
-  assert.equal(view.tiers[1].overage, '超额后 2048 kbps')
+  assert.equal(view.tiers[1].overage, '超额后限速')
   assert.equal(view.asOf, '更新于 2027-01-01 00:00:00 UTC')
   assert.deepEqual(
     view.usage.map((r) => r.value),

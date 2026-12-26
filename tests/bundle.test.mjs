@@ -28,6 +28,8 @@ test('native page files, control names and input handlers agree with the offline
     for (const extension of ['js', 'wxss', 'json', 'wxml'])
       assert.ok(existsSync(base + '.' + extension))
     const index = readFileSync(base + '.wxml', 'utf8')
+    assert.match(index, /带宽\s+{{plan\.currentSpeed}}\s*·\s*调度\s+{{plan\.currentRank}}/)
+    assert.match(index, /带宽\s+{{item\.speed}}\s*·\s*调度\s+{{item\.priority}}/)
     assert.match(index, /<import src="\.\/editor\.wxml"/)
     const editor = readFileSync(join('dist', 'pages', 'hosts', 'editor.wxml'), 'utf8')
     assert.match(readFileSync(base + '.wxss', 'utf8'), /editor\.wxss/)

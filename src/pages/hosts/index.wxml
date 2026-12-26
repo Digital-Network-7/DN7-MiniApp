@@ -29,7 +29,7 @@
       <view class="current-plan">
         <text class="plan-label">当前方案</text>
         <text class="plan-title">DN7 {{plan.current}}</text>
-        <text class="plan-details">{{plan.currentSpeed}}　·　{{plan.currentRank}}</text>
+        <text class="plan-details">带宽 {{plan.currentSpeed}}　·　调度 {{plan.currentRank}}</text>
         <text class="plan-valid">{{plan.validity}}</text>
       </view>
       <view class="usage">
@@ -50,7 +50,7 @@
           <text wx:if="{{item.selected}}" class="tier-selected">当前</text>
           <text class="tier-price">{{item.price}}</text>
         </view>
-        <text class="tier-speed">高速 {{item.speed}}　·　调度{{item.priority}}</text>
+        <text class="tier-speed">带宽 {{item.speed}}　·　调度 {{item.priority}}</text>
         <text wx:if="{{item.allowance}}" class="plan-note">{{item.allowance}}</text>
         <text wx:if="{{item.overage}}" class="plan-note">{{item.overage}}</text>
       </view>
